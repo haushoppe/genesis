@@ -845,6 +845,16 @@ export class StartComponent {
     return formatSats(n);
   }
 
+  /**
+   * What the Reveal line in Details shows: the reveal's network fee plus the
+   * HAUS HOPPE fee the reveal pays out (the SDK's `tipSats`), one cost of
+   * revealing the cube. With the commit fee and the postage it adds up to the
+   * price.
+   */
+  protected revealCost(row: { simulation: { revealFeeSats: number }; preview: { tipSats: number | null } | null }): number {
+    return row.simulation.revealFeeSats + (row.preview?.tipSats ?? 0);
+  }
+
   /** A Details amount in the family money shape: sats, and fiat when a live rate is known. */
   protected money(sats: number): string {
     return formatSatsWithUsd(sats, this.btcUsdResource.value() ?? null);

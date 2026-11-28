@@ -135,7 +135,8 @@ interface StartView {
   revealVerdict(): { revealWeight: number; limit: number; tooHeavy: boolean } | null;
   weightShare(verdict: { revealWeight: number; limit: number }): number;
   money(sats: number): string;
-  selectedRow(): { simulation: unknown; preview: unknown } | null;
+  selectedRow(): { simulation: { commitFeeSats: number; revealFeeSats: number }; preview: { tipSats: number | null; postageSats: number } | null } | null;
+  revealCost(row: { simulation: { revealFeeSats: number }; preview: { tipSats: number | null } | null }): number;
   mintError(): string | null;
   mintFormData: { update(fn: (v: Record<string, unknown>) => Record<string, unknown>): void };
 }
@@ -356,6 +357,18 @@ describe('the parts of the price add up to the coin, from the SDK preview', () =
 
     expect(component.totalSpendSats()).toBe(preview.totalSpentSats);
     expect(component.totalSpendSats()).toBe(COIN.value - (preview.changeSats ?? 0));
+
+    // The lines Details shows: Commit, Reveal (its network fee and the fee the
+    // reveal pays out to HAUS HOPPE) and Postage add up to the price, and with
+    // the change to the coin.
+    const row = component.selectedRow();
+    expect(row).not.toBeNull();
+    if (!row) return;
+    const commit = row.simulation.commitFeeSats;
+    const reveal = component.revealCost(row);
+    expect(reveal).toBe(row.simulation.revealFeeSats + (preview.tipSats ?? 0));
+    expect(commit + reveal + preview.postageSats).toBe(component.totalSpendSats());
+    expect(commit + reveal + preview.postageSats + (preview.changeSats ?? 0)).toBe(COIN.value);
   });
 
   it('the relay-limit bar reads the SDK verdict, its share of the limit capped at the whole bar', async () => {

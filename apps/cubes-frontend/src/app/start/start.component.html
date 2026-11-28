@@ -319,12 +319,15 @@
                 }
                 @if (selectedRow(); as selRow) {
                   <div class="d-flex justify-content-between gap-2">
-                    <span class="text-muted text-nowrap">Network fee, commit</span>
+                    <span class="text-muted text-nowrap" title="The network fee of the first transaction, which pays for the reveal">Commit</span>
                     <span class="text-end" data-testid="mint-found-funds-commit-fee">{{ money(selRow.simulation.commitFeeSats) }}</span>
                   </div>
                   <div class="d-flex justify-content-between gap-2">
-                    <span class="text-muted text-nowrap">Network fee, reveal</span>
-                    <span class="text-end" data-testid="mint-found-funds-reveal-fee">{{ money(selRow.simulation.revealFeeSats) }}</span>
+                    <!-- The reveal's network fee and the HAUS HOPPE fee for the
+                         cube, as one cost of revealing it; the tooltip says
+                         what is in it. -->
+                    <span class="text-muted text-nowrap" title="The network fee of the transaction that inscribes your cube, and the HAUS HOPPE fee for the cube">Reveal</span>
+                    <span class="text-end" data-testid="mint-found-funds-reveal-fee">{{ money(revealCost(selRow)) }}</span>
                   </div>
                   @if (selRow.preview; as preview) {
                     <div class="d-flex justify-content-between gap-2">
@@ -345,15 +348,6 @@
                         <span class="text-muted text-end" data-testid="mint-found-funds-dust-fold">none, {{ count(preview.absorbedSubDustSats) }} sat was too small to keep and went to the miners</span>
                       }
                     </div>
-                    <!-- Part of what this cube costs, so the parts add up to the
-                         price; said once, quietly, not as a line of its own
-                         weight. -->
-                    @if (preview.tipSats !== null) {
-                      <div class="d-flex justify-content-between gap-2 text-muted">
-                        <span>HAUS HOPPE tip</span>
-                        <span class="text-end" data-testid="mint-found-funds-tip">{{ money(preview.tipSats) }}</span>
-                      </div>
-                    }
                   }
                   <div class="d-flex justify-content-between gap-2">
                     <span class="text-muted">Size</span>

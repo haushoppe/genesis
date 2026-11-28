@@ -186,7 +186,7 @@
     @if (connectedWallet(); as wallet) {
       <p class="mb-3 small text-muted" data-testid="wallet-connected">
         Paying from your wallet
-        (<span class="font-monospace" data-testid="mint-payment-address"
+        (<span class="font-monospace text-nowrap" data-testid="mint-payment-address"
                [attr.aria-label]="wallet.paymentAddress"
                [title]="wallet.paymentAddress">{{ connectedAddressShort() }}</span>).
       </p>
@@ -299,7 +299,7 @@
                    this coin; the size comes last. -->
               <div class="small">
                 <div class="d-flex justify-content-between gap-2">
-                  <span class="text-muted">Paid from</span>
+                  <span class="text-muted text-nowrap">Paid from</span>
                   <span class="text-end">
                     <span class="font-monospace text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
                     <span class="text-nowrap" data-testid="mint-found-funds-available"> · {{ sel.value | number }} sat</span>
@@ -316,11 +316,11 @@
                 }
                 @if (selectedRow(); as selRow) {
                   <div class="d-flex justify-content-between gap-2">
-                    <span class="text-muted">Network fee, commit</span>
+                    <span class="text-muted text-nowrap">Network fee, commit</span>
                     <span class="text-end" data-testid="mint-found-funds-commit-fee">{{ money(selRow.simulation.commitFeeSats) }}</span>
                   </div>
                   <div class="d-flex justify-content-between gap-2">
-                    <span class="text-muted">Network fee, reveal</span>
+                    <span class="text-muted text-nowrap">Network fee, reveal</span>
                     <span class="text-end" data-testid="mint-found-funds-reveal-fee">{{ money(selRow.simulation.revealFeeSats) }}</span>
                   </div>
                   @if (selRow.preview; as preview) {

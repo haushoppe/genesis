@@ -115,7 +115,8 @@
   min-width: 0;
 }
 
+// A shortened id is short enough for one line; a rare sat's label is not,
+// and has to wrap inside the card rather than run out of it at phone width.
 .coin-card-asset {
   color: var(--bs-warning-text-emphasis);
-  white-space: nowrap;
 }

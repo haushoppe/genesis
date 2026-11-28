@@ -386,9 +386,9 @@
                       @case ('assets') {
                         @for (asset of assetRows(row); track asset.kind + (asset.title ?? asset.label); let last = $last) {
                           @if (asset.href; as href) {
-                            <a [href]="href" target="_blank" rel="noopener" class="coin-card-asset font-monospace" [attr.title]="asset.title ?? null">{{ asset.label }}</a>
+                            <a [href]="href" target="_blank" rel="noopener" class="coin-card-asset" [class.font-monospace]="asset.kind === 'inscription'" [attr.title]="asset.title ?? null">{{ asset.label }}</a>
                           } @else {
-                            <span class="coin-card-asset font-monospace" [attr.title]="asset.title ?? null">{{ asset.label }}</span>
+                            <span class="coin-card-asset" [class.font-monospace]="asset.kind === 'inscription'" [attr.title]="asset.title ?? null">{{ asset.label }}</span>
                           }
                           @if (!last) { <span class="text-muted"> · </span> }
                         } @empty {
@@ -426,9 +426,9 @@
             @for (row of noticeAssetRows(); track row.title ?? row.label) {
               <li>
                 @if (row.href) {
-                  <a [href]="row.href" target="_blank" rel="noopener" class="font-monospace" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</a>
+                  <a [href]="row.href" target="_blank" rel="noopener" [class.font-monospace]="row.kind === 'inscription'" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</a>
                 } @else {
-                  <span class="font-monospace" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</span>
+                  <span [class.font-monospace]="row.kind === 'inscription'" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</span>
                 }
               </li>
             }

@@ -52,3 +52,35 @@
     color: rgba(248, 249, 250, 0.75);
   }
 }
+
+// On a phone a detail row takes the full width and wraps rather than cutting
+// at its end: at 70vw the label column leaves too little room, and the cut
+// lands inside an already shortened id or the date and score after a value.
+// A hanging indent the width of the label column keeps a wrapped value under
+// itself rather than under the label. The cursed row lays out its own two
+// columns and only takes the width.
+.detail-row {
+  width: 100%;
+}
+
+.detail-row.text-truncate {
+  white-space: normal;
+  padding-left: 160px;
+  text-indent: -160px;
+
+  > span:first-child {
+    text-indent: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .detail-row {
+    width: 70vw;
+  }
+
+  .detail-row.text-truncate {
+    white-space: nowrap;
+    padding-left: 0;
+    text-indent: 0;
+  }
+}

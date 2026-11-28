@@ -22,7 +22,7 @@
 
   <h4 class="mt-4">Details</h4>
 
-  <div class="text-truncate" style="width: 70vw">
+  <div class="text-truncate detail-row">
     <span class="d-inline-block" style="width: 160px">Inscription ID:</span>
     <a
       [href]="environment.ordinalsExplorerDetails + insc.inscriptionId"
@@ -34,11 +34,11 @@
     </a>
   </div>
 
-  <div class="text-truncate" style="width: 70vw">
+  <div class="text-truncate detail-row">
     <span class="d-inline-block" style="width: 160px">Inscription Number:</span>{{ insc.inscriptionNumber }}
   </div>
 
-  <div class="text-truncate" style="width: 70vw">
+  <div class="text-truncate detail-row">
     <span class="d-inline-block" style="width: 160px">Block Height:</span>
     <a href="https://ordpool.space/block/{{ insc.blockHeight }}">
       {{ insc.blockHeight }}
@@ -51,7 +51,7 @@
   </div>
 
   @if (insc.firstOwner; as firstOwner) {
-    <div class="text-truncate" style="width: 70vw" data-testid="details-first-owner">
+    <div class="text-truncate detail-row" data-testid="details-first-owner">
       <span class="d-inline-block" style="width: 160px">Minted by:</span>
       <a
         [href]="'https://ordpool.space/address/' + firstOwner"
@@ -64,7 +64,7 @@
     </div>
   }
 
-  <div class="text-truncate" style="width: 70vw">
+  <div class="text-truncate detail-row">
     <span class="d-inline-block" style="width: 160px">Buy or Sell:</span>
     <a [href]="environment.satflowMarketplace + insc.inscriptionId" target="_blank" rel="noopener">on Satflow</a>
     &nbsp;|&nbsp;
@@ -76,16 +76,16 @@
   @if (rarityResource.value(); as r) {
     @switch (r.cube.status) {
       @case ('scored') {
-        <div class="text-truncate" style="width: 70vw" data-testid="details-rarity-rank">
+        <div class="text-truncate detail-row" data-testid="details-rarity-rank">
           <span class="d-inline-block" style="width: 160px">Rank:</span>
           <strong>#{{ r.cube.rank }}</strong> of {{ r.scoredCubes }} scored cubes
         </div>
-        <div class="text-truncate" style="width: 70vw" data-testid="details-rarity-score">
+        <div class="text-truncate detail-row" data-testid="details-rarity-score">
           <span class="d-inline-block" style="width: 160px">Score:</span>
           <strong>{{ r.cube.score }}</strong>
           <span class="text-muted ms-2">tier {{ r.cube.tier }} bonus {{ r.cube.tierBonus }} + collection {{ r.cube.popularityPoints }}</span>
         </div>
-        <div class="text-truncate" style="width: 70vw" data-testid="details-rarity-collection">
+        <div class="text-truncate detail-row" data-testid="details-rarity-collection">
           <span class="d-inline-block" style="width: 160px">Collection:</span>
           @if (r.cube.collection; as collection) {<strong>{{ collection }}</strong>
             <span class="text-muted ms-2">shown by {{ r.cube.popularity }} scored cubes</span>
@@ -95,9 +95,9 @@
         </div>
       }
       @case ('cursed') {
-        <div style="width: 70vw" data-testid="details-rarity-cursed">
+        <div class="detail-row" data-testid="details-rarity-cursed">
           <span class="d-inline-block align-top" style="width: 160px">Cursed:</span>
-          <span class="d-inline-block" style="max-width: calc(70vw - 170px)">no score, because {{ curseLabel(r.cube) }}.</span>
+          <span class="d-inline-block" style="max-width: calc(100% - 170px)">no score, because {{ curseLabel(r.cube) }}.</span>
         </div>
       }
       @case ('after-close') {

@@ -37,6 +37,7 @@ import {
   openDetails,
   openMintCheckout,
   RENDERABLE_SIDE_IDS,
+  stateShots,
 } from '../regtest-helpers';
 
 /**
@@ -165,6 +166,7 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   // quantity rather than "something was flagged".
   const folded = Math.floor(floor / 2);
   await expect(overpay).toContainText(`over-pays ${folded}`);
+  await stateShots(page, overpay, 'funding-dust-band');
 
   errorGuard.assertClean();
   await context.close();

@@ -20,7 +20,7 @@ import {
   openDetails,
   openMintCheckout,
   RENDERABLE_SIDE_IDS,
-  phoneShot,
+  stateShots,
   STATE_SHOTS,
 } from '../regtest-helpers';
 import {
@@ -126,6 +126,9 @@ for (const asset of ASSETS) {
   // The picker opens itself and offers the coin, so the block is a decision the
   // reader can make rather than a dead end.
   await expect(page.locator('[data-testid="mint-expert-details"]')).toHaveAttribute('open', '');
+  if (asset === 'inscription') {
+    await stateShots(page, page.locator('[data-testid="mint-expert-details"]'), 'checkout-picker-open');
+  }
 
   // Framed so the WARNING and the DISABLED button are in one viewport. A
   // screenshot of the right page scrolled to the wrong place documents nothing,
@@ -136,7 +139,7 @@ for (const asset of ASSETS) {
   if (asset === 'inscription') {
     fs.mkdirSync(STATE_SHOTS, { recursive: true });
     await shot.screenshot({ path: path.resolve(STATE_SHOTS, 'funding-warning-one-address.png') });
-    await phoneShot(page, shot, 'funding-warning-one-address');
+    await stateShots(page, warning, 'funding-warning-one-address');
   }
 
   // Names the SPECIFIC asset, which is the difference between a warning and a
@@ -198,7 +201,7 @@ for (const asset of ASSETS) {
     await page.locator('[data-testid="mint-checkout"]').screenshot({
       path: path.resolve(STATE_SHOTS, 'funding-expert-picked.png'),
     });
-    await phoneShot(page, page.locator('[data-testid="mint-checkout"]'), 'funding-expert-picked');
+    await stateShots(page, page.locator('[data-testid="mint-asset-notice"]'), 'funding-expert-picked');
   }
 
   if (asset === 'inscription') {

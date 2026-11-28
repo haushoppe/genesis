@@ -41,19 +41,23 @@ export const STATE_SHOTS = path.resolve(__dirname, '.state-screenshots');
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 
 /**
- * Screenshot `target` at phone width as `<name>-390.png`, then put the viewport
- * back. Shortened ids, wrapping and cramped rows show at this width first. The
- * page keeps its scroll position only as far as the layout allows, so call it
- * where the next assertions do not measure positions.
+ * The viewport as a visitor sees it, scrolled to `target`, once at the page's
+ * own size (`<name>-desktop.png`) and once at phone width (`<name>-390.png`),
+ * then the viewport is put back. A viewport picture, not an element crop,
+ * because the question it answers is whether a first-time visitor sees what
+ * to do. The page keeps its scroll position only as far as the layout allows,
+ * so call it where the next assertions do not measure positions.
  */
-export async function phoneShot(page: Page, target: Locator, name: string): Promise<void> {
+export async function stateShots(page: Page, target: Locator, name: string): Promise<void> {
   const before = page.viewportSize();
-  if (!before) throw new Error('phoneShot needs a fixed viewport to restore, and this page has none');
+  if (!before) throw new Error('stateShots needs a fixed viewport to restore, and this page has none');
   fs.mkdirSync(STATE_SHOTS, { recursive: true });
+  await target.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.resolve(STATE_SHOTS, `${name}-desktop.png`) });
   await page.setViewportSize(PHONE_VIEWPORT);
   try {
     await target.scrollIntoViewIfNeeded();
-    await target.screenshot({ path: path.resolve(STATE_SHOTS, `${name}-390.png`) });
+    await page.screenshot({ path: path.resolve(STATE_SHOTS, `${name}-390.png`) });
   } finally {
     await page.setViewportSize(before);
   }

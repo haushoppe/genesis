@@ -30,7 +30,7 @@ import {
   openMintCheckout,
   RENDERABLE_SIDE_IDS,
   signPopupOrMintError,
-  phoneShot,
+  stateShots,
   STATE_SHOTS,
 } from '../regtest-helpers';
 import {
@@ -328,6 +328,9 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   await expect(source).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   await expect(cubes.locator('[data-testid="mint-found-funds-available"]')).toContainText(/\d[\d,\s]*\s*sat/);
   await expect(cubes.locator('[data-testid="mint-found-funds-miner-fee"]')).toContainText(/commit \d+ \+ reveal \d+ = \d+ sat/);
+  // Connected with a clean coin: the checkout as it opens, then its summary.
+  await stateShots(cubes, cubes.locator('[data-testid="mint-checkout"]'), 'checkout-clean');
+  await stateShots(cubes, cubes.locator('[data-testid="mint-found-funds-source"]'), 'checkout-summary');
 
   // Xverse routinely leaves a leftover chrome-extension "dashboard" page
   // open after the connect approval. When we click mint, Xverse may reuse
@@ -400,9 +403,9 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   const success = cubes.locator('[data-testid="mint-success"]');
   fs.mkdirSync(STATE_SHOTS, { recursive: true });
   await success.screenshot({ path: path.resolve(STATE_SHOTS, 'mint-success.png') });
-  await phoneShot(cubes, success, 'mint-success');
+  await stateShots(cubes, success, 'mint-success');
   await myList.screenshot({ path: path.resolve(STATE_SHOTS, 'my-cubes-list.png') });
-  await phoneShot(cubes, myList, 'my-cubes-list');
+  await stateShots(cubes, myList, 'my-cubes-list');
   // A just-minted, not-yet-mined item carries the live mempool badge
   // ("⏳ In the mempool"); it flips to "confirmed" once mined.
   await expect(myList.locator('li').filter({ hasText: revealShort })

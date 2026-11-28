@@ -25,7 +25,7 @@ import {
   openDetails,
   RENDERABLE_SIDE_IDS,
   signPopupOrMintError,
-  phoneShot,
+  stateShots,
   STATE_SHOTS,
 } from '../regtest-helpers';
 import {
@@ -268,7 +268,7 @@ test('funding-notice: a separate-address wallet is told what the coin carries an
     `notice ends at ${noticeBox!.y + noticeBox!.height}, CTA ends at ${ctaBox!.y + ctaBox!.height}, ` +
     `viewport is ${viewport!.height}: the reader cannot see the reason and the button together`,
   ).toBeLessThanOrEqual(viewport!.height);
-  await phoneShot(cubes, shotTarget, 'funding-notice-separate-address');
+  await stateShots(cubes, notice, 'funding-notice-separate-address');
 
   // PROCEEDS, not only enabled: the click after the notice mints, and the coin
   // it spends is the one the notice named. An enabled button whose click

@@ -250,7 +250,10 @@
         <div class="mt-3">
           <p class="fw-bold small mb-2">Fee rate</p>
           <div class="input-group mb-3">
-            <input id="feeRate" data-testid="cube-fee-rate" type="number" class="form-control" [formField]="mintForm.feeRate" />
+            <!-- min-width: Bootstrap gives an input-group's control min-width 0, so
+                 on a phone the four tier buttons squeezed it to nothing and the
+                 typed rate was invisible. With a floor the buttons wrap instead. -->
+            <input id="feeRate" data-testid="cube-fee-rate" type="number" class="form-control" style="min-width: 5rem" [formField]="mintForm.feeRate" />
             <span class="input-group-text">sat/vB</span>
             @if (recommendedFees(); as fees) {
               @for (tier of feeTiers; track tier.testId) {
@@ -297,8 +300,8 @@
               </div>
               @if (selectedRow(); as selRow) {
                 <div class="d-flex justify-content-between">
-                  <span class="text-muted small">Miner fee</span>
-                  <span data-testid="mint-found-funds-miner-fee">commit {{ selRow.simulation.commitFeeSats }} + reveal {{ selRow.simulation.revealFeeSats }} = <strong>{{ selRow.simulation.totalFeeSats }}</strong> sat</span>
+                  <span class="text-muted small text-nowrap me-2">Miner fee</span>
+                  <span class="text-end" data-testid="mint-found-funds-miner-fee">commit {{ selRow.simulation.commitFeeSats }} + reveal {{ selRow.simulation.revealFeeSats }} = <strong>{{ selRow.simulation.totalFeeSats }}</strong> sat</span>
                 </div>
                 <!-- The dust-cliff band: this coin CAN fund, and its leftover was
                      too small to pay its own way as a change output, so it went

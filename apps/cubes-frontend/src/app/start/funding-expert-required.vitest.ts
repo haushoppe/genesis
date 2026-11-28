@@ -83,9 +83,9 @@ import { StartComponent } from './start.component';
 /** The warning text per cause, whitespace collapsed as a reader sees it. */
 const EXPECTED_TEXT: Record<ExpertRequiredCause, string> = {
   'named-assets':
-    'Every coin that can fund this mint carries an inscription, rune, cat or rare sat, and this wallet keeps those on the same address as its spending money, so no coin is picked for you. Choose one below. A coin marked ⚠ asset found lists what it carries, and picking it spends those along with the coin.',
+    'Every coin that can fund this mint carries an inscription, rune, cat or rare sat, and this wallet keeps those on the same address as its spending money, so no coin is picked for you. Choose one below. A coin marked ⚠ asset found lists what it carries. Picking it means those assets leave the coin: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.',
   'unnamed-assets':
-    'The scan reports assets on every coin that can fund this mint but cannot say which, so no coin is picked for you. Choose one below. A coin marked ⚠ asset found carries something even where nothing is listed, and picking it spends that along with the coin.',
+    'The scan reports assets on every coin that can fund this mint but cannot say which, so no coin is picked for you. Choose one below. A coin marked ⚠ asset found carries something even where nothing is listed. Picking it means those assets leave the coin: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.',
   'unknown-content':
     'What the coins that can fund this mint carry could not be checked, so no coin is picked for you. A coin marked scan failed may carry an inscription, rune, cat or rare sat. Press Retry scan on it to check again, or choose a coin below.',
 };

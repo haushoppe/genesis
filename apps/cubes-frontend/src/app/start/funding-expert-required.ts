@@ -32,14 +32,15 @@ import { bucketLabel } from './funding-bucket-label';
           rare sat, and this wallet keeps those on the same address as its spending
           money, so no coin is picked for you. Choose one below. A coin marked
           <span class="badge bg-danger-subtle text-danger-emphasis">{{ assetsLabel }}</span>
-          lists what it carries, and picking it spends those along with the coin.
+          lists what it carries. Picking it means those assets leave the coin:
+          depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.
         }
         @case ('unnamed-assets') {
           The scan reports assets on every coin that can fund this mint but cannot
           say which, so no coin is picked for you. Choose one below. A coin marked
           <span class="badge bg-danger-subtle text-danger-emphasis">{{ assetsLabel }}</span>
-          carries something even where nothing is listed, and picking it spends that
-          along with the coin.
+          carries something even where nothing is listed. Picking it means those
+          assets leave the coin: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.
         }
         @case ('unknown-content') {
           What the coins that can fund this mint carry could not be checked, so no

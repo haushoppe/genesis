@@ -243,6 +243,11 @@ test('funding-notice: a separate-address wallet is told what the coin carries an
 
   // Names the SPECIFIC asset. "A notice appeared" would pass against a notice
   // describing a different coin.
+  // Where the assets go depends on their offset in the coin, so the notice
+  // names all three destinations, never one of them as a fact.
+  await expect(notice.locator('[data-testid="mint-asset-notice-destination"]')).toHaveText(
+    'Spending it means those assets leave the coin: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.',
+  );
   // Shortened in the middle, the full inscription id in title.
   await expect(notice).toContainText(`${dirty.assetId.slice(0, 6)}...${dirty.assetId.slice(-6)}`);
   await expect(notice.locator(`[title="${dirty.assetId}"]`)).toHaveCount(1);

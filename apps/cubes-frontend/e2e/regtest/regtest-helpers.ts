@@ -5,7 +5,10 @@
 // `ordpool-sdk/e2e`, which reads the REGTEST_* container and wallet names that
 // playwright.config.ts sets for this stack.
 
-import { expect, type Page } from '@playwright/test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
+import { expect, type Locator, type Page } from '@playwright/test';
 import { clickUntilEffect, raceApprovalPopup, regtestServiceUrls, stackPort, type ApprovalPopupSearch, type EsploraTx } from 'ordpool-sdk/e2e';
 
 import { regtestInscriptions } from '../../src/environments/regtest-inscriptions.generated';
@@ -25,6 +28,36 @@ export const CUBES_URL = `${regtestServiceUrls().app}/`;
  * `/content/<id>` in the cube body resolves against this stack's backend.
  */
 export const OWN_PREVIEW_BASE_HREF = new RegExp(`<base href="http://[^"]+:${stackPort('ordpoolBackend')}/">`);
+
+/**
+ * Documentation screenshots live OUTSIDE Playwright's outputDir, which is
+ * cleared at the start of every run: a picture written there is gone the moment
+ * anyone runs another spec. Gitignored; the workflow uploads the folder on
+ * every run, so a reviewer can judge the look of a state without the stack.
+ */
+export const STATE_SHOTS = path.resolve(__dirname, '.state-screenshots');
+
+/** A phone's viewport (iPhone 12 to 15), the narrow width a layout must hold at. */
+const PHONE_VIEWPORT = { width: 390, height: 844 };
+
+/**
+ * Screenshot `target` at phone width as `<name>-390.png`, then put the viewport
+ * back. Shortened ids, wrapping and cramped rows show at this width first. The
+ * page keeps its scroll position only as far as the layout allows, so call it
+ * where the next assertions do not measure positions.
+ */
+export async function phoneShot(page: Page, target: Locator, name: string): Promise<void> {
+  const before = page.viewportSize();
+  if (!before) throw new Error('phoneShot needs a fixed viewport to restore, and this page has none');
+  fs.mkdirSync(STATE_SHOTS, { recursive: true });
+  await page.setViewportSize(PHONE_VIEWPORT);
+  try {
+    await target.scrollIntoViewIfNeeded();
+    await target.screenshot({ path: path.resolve(STATE_SHOTS, `${name}-390.png`) });
+  } finally {
+    await page.setViewportSize(before);
+  }
+}
 
 /** When `configurator-advanced` was last opened, per page, for `fillCubeSides`. */
 const detailsOpenedAt = new WeakMap<Page, number>();

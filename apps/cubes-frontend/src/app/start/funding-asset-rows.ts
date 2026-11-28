@@ -1,4 +1,4 @@
-import { CatOnOutpoint, formatRunePile, UtxoScanState } from 'ordpool-sdk';
+import { CatOnOutpoint, formatRunePile, shortenId, UtxoScanState } from 'ordpool-sdk';
 
 /**
  * What a flagged funding coin carries, as display rows.
@@ -9,8 +9,9 @@ import { CatOnOutpoint, formatRunePile, UtxoScanState } from 'ordpool-sdk';
  * reads the same whether they are three throwaway test mints or three things
  * the owner would be sick to lose.
  *
- * Which identifier differs by asset. An inscription is its id, linked to the
- * transaction that created it. A rare sat is its sat number, because rarity
+ * Which identifier differs by asset. An inscription is its id, shortened in the
+ * middle with the full id in `title`, linked to the transaction that created
+ * it. A rare sat is its sat number, because rarity
  * and block do not identify it: two sats in one block share both. A cat is its
  * cat NUMBER, the one a holder knows ("Cat #1234"), linked to its cat page.
  * The scan looks the number up per cat and can come back without one; such
@@ -29,6 +30,8 @@ export interface FundingAssetRow {
   label: string;
   /** Where it points, or null for plain text. */
   href: string | null;
+  /** The full identifier when `label` shows it shortened, for the `title` tooltip. */
+  title?: string;
 }
 
 /** The transaction an inscription was created in: its id without the `iN` suffix. */
@@ -39,6 +42,11 @@ export function inscriptionTxid(inscriptionId: string): string {
 const TX_BASE = 'https://ordpool.space/tx/';
 const SAT_BASE = 'https://cat21.space/sat/';
 const CAT_BASE = 'https://cat21.space/cat/';
+
+/** An inscription's row: its id shortened, the full id in `title` and the link. */
+function inscriptionRow(id: string): FundingAssetRow {
+  return { kind: 'inscription', label: shortenId(id), title: id, href: TX_BASE + inscriptionTxid(id) };
+}
 
 /** A cat named by its number, linked to its own page. */
 function catRow(number: number): FundingAssetRow {
@@ -140,7 +148,7 @@ export function fundingAssetRows(
   const rows: FundingAssetRow[] = [];
 
   for (const id of inscriptionIds) {
-    rows.push({ kind: 'inscription', label: id, href: TX_BASE + inscriptionTxid(id) });
+    rows.push(inscriptionRow(id));
   }
 
   for (const [name, value] of Object.entries(runes ?? {})) {
@@ -188,7 +196,7 @@ export function assetDetailRows(
   const rows: FundingAssetRow[] = [];
 
   for (const id of assets.inscriptionIds) {
-    rows.push({ kind: 'inscription', label: id, href: TX_BASE + inscriptionTxid(id) });
+    rows.push(inscriptionRow(id));
   }
 
   // The recommendation carries rune NAMES without balances, so the row shows

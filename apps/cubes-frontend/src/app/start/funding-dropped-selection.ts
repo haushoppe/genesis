@@ -1,6 +1,8 @@
 import { Component, input } from '@angular/core';
 import { DroppedSelection, TxnOutput } from 'ordpool-sdk';
 
+import { ShortIdPipe } from '../layout/short-id.pipe';
+
 /**
  * The notice over the funding coin when the coin the reader PICKED is not the
  * coin that will be spent. The fact and its reason are the SDK's
@@ -26,15 +28,16 @@ import { DroppedSelection, TxnOutput } from 'ordpool-sdk';
  */
 @Component({
   selector: 'app-funding-dropped-selection',
+  imports: [ShortIdPipe],
   template: `
     <div class="alert alert-warning py-2 px-3 small" role="alert"
          data-testid="mint-dropped-selection" [attr.data-reason]="dropped().reason">
       The funding coin you picked,
-      <code data-testid="mint-dropped-selection-coin">{{ dropped().txid.slice(0, 12) }}…:{{ dropped().vout }}</code>,
+      <code class="text-nowrap" data-testid="mint-dropped-selection-coin" [title]="dropped().txid + ':' + dropped().vout">{{ dropped().txid | shortId }}:{{ dropped().vout }}</code>,
       <span data-testid="mint-dropped-selection-reason">{{ reasonText[dropped().reason] ?? fallbackReason }}</span>
       @if (replacement(); as coin) {
         For now this mint is funded by
-        <code data-testid="mint-dropped-selection-replacement">{{ coin.txid.slice(0, 12) }}…:{{ coin.vout }}</code>.
+        <code class="text-nowrap" data-testid="mint-dropped-selection-replacement" [title]="coin.txid + ':' + coin.vout">{{ coin.txid | shortId }}:{{ coin.vout }}</code>.
       } @else {
         No other coin is picked for you.
       }

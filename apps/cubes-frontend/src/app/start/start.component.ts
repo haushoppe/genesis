@@ -47,6 +47,7 @@ import { CubePreviewComponent } from '../layout/cube-preview/cube-preview.compon
 import { CubePreviewTitleComponent } from '../layout/cube-preview/cube-preview-title.component';
 import { InscriptionListItemComponent } from '../layout/inscription-list-item/inscription-list-item.component';
 import { ToggleIframeDirective } from '../layout/toggle-iframe.directive';
+import { ShortIdPipe } from '../layout/short-id.pipe';
 import { getCubeHtml, isCubeWarningHtml } from '../services/cube-html';
 import { CubesDataService } from '../services/cubes-data/cubes-data.service';
 import { cubeListQueryParams, CubeSort, toCubePage, toCubeSort } from '../services/cubes-data/cube-order';
@@ -206,6 +207,7 @@ function scanForUtxo(
     DecimalPipe,
     DatePipe,
     SlicePipe,
+    ShortIdPipe,
     FundingDroppedSelection,
     FundingExpertRequired,
   ],

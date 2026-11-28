@@ -25,6 +25,8 @@ import {
   openDetails,
   RENDERABLE_SIDE_IDS,
   signPopupOrMintError,
+  phoneShot,
+  STATE_SHOTS,
 } from '../regtest-helpers';
 import {
   approvalGate,
@@ -59,14 +61,6 @@ const FUND_AMOUNT_BTC = 0.002;
  *  are fine as long as they pass `isValidInscriptionId`. */
 const CUBE_SIDE_IDS = RENDERABLE_SIDE_IDS;
 
-
-/**
- * Documentation screenshots live OUTSIDE Playwright's outputDir, which is
- * cleared at the start of every run: a picture written there is gone the moment
- * anyone runs another spec, which is not what "the screenshot exists" should
- * mean. Gitignored; regenerate by running this lane.
- */
-const STATE_SHOTS = path.resolve(__dirname, '../.state-screenshots');
 
 let context: BrowserContext;
 let extensionId: string;
@@ -249,7 +243,9 @@ test('funding-notice: a separate-address wallet is told what the coin carries an
 
   // Names the SPECIFIC asset. "A notice appeared" would pass against a notice
   // describing a different coin.
-  await expect(notice).toContainText(dirty.assetId);
+  // Shortened in the middle, the full inscription id in title.
+  await expect(notice).toContainText(`${dirty.assetId.slice(0, 6)}...${dirty.assetId.slice(-6)}`);
+  await expect(notice.locator(`[title="${dirty.assetId}"]`)).toHaveCount(1);
 
   // Both in ONE viewport, because enabled is not permission to bury the notice.
   // If they cannot be seen together that is a finding about the layout.
@@ -272,6 +268,7 @@ test('funding-notice: a separate-address wallet is told what the coin carries an
     `notice ends at ${noticeBox!.y + noticeBox!.height}, CTA ends at ${ctaBox!.y + ctaBox!.height}, ` +
     `viewport is ${viewport!.height}: the reader cannot see the reason and the button together`,
   ).toBeLessThanOrEqual(viewport!.height);
+  await phoneShot(cubes, shotTarget, 'funding-notice-separate-address');
 
   // PROCEEDS, not only enabled: the click after the notice mints, and the coin
   // it spends is the one the notice named. An enabled button whose click

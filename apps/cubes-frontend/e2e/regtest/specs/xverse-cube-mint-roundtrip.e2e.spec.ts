@@ -30,6 +30,8 @@ import {
   openMintCheckout,
   RENDERABLE_SIDE_IDS,
   signPopupOrMintError,
+  phoneShot,
+  STATE_SHOTS,
 } from '../regtest-helpers';
 import {
   approvalGate,
@@ -320,7 +322,10 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   await expect(cubes.locator('[data-testid="fee-tier-hour"]')).toContainText(/Hour \d+/);
   await expect(cubes.locator('[data-testid="fee-tier-half"]')).toContainText(/Half \d+/);
   await expect(cubes.locator('[data-testid="fee-tier-fast"]')).toContainText(/Fast \d+/);
-  await expect(cubes.locator('[data-testid="mint-found-funds-source"]')).toContainText(/[0-9a-f]{12}…:\d+/);
+  // The funding outpoint shortened in the middle, the full outpoint in title.
+  const source = cubes.locator('[data-testid="mint-found-funds-source"]');
+  await expect(source).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
+  await expect(source).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   await expect(cubes.locator('[data-testid="mint-found-funds-available"]')).toContainText(/\d[\d,\s]*\s*sat/);
   await expect(cubes.locator('[data-testid="mint-found-funds-miner-fee"]')).toContainText(/commit \d+ \+ reveal \d+ = \d+ sat/);
 
@@ -386,10 +391,21 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   //     unit-tested in past-mints.service.vitest.ts.
   const myList = cubes.getByTestId('my-cubes-list');
   await expect(myList).toBeVisible();
-  await expect(myList).toContainText(revealTxId.slice(0, 12));
+  // The reveal txid shortened in the middle, the full txid in title.
+  const revealShort = `${revealTxId.slice(0, 6)}...${revealTxId.slice(-6)}`;
+  await expect(cubes.locator('[data-testid="mint-reveal-txid"]')).toHaveText(revealShort);
+  await expect(cubes.locator('[data-testid="mint-reveal-txid"]')).toHaveAttribute('title', revealTxId);
+  await expect(myList).toContainText(revealShort);
+  await expect(myList.locator(`code[title="${revealTxId}"]`)).toHaveCount(1);
+  const success = cubes.locator('[data-testid="mint-success"]');
+  fs.mkdirSync(STATE_SHOTS, { recursive: true });
+  await success.screenshot({ path: path.resolve(STATE_SHOTS, 'mint-success.png') });
+  await phoneShot(cubes, success, 'mint-success');
+  await myList.screenshot({ path: path.resolve(STATE_SHOTS, 'my-cubes-list.png') });
+  await phoneShot(cubes, myList, 'my-cubes-list');
   // A just-minted, not-yet-mined item carries the live mempool badge
   // ("⏳ In the mempool"); it flips to "confirmed" once mined.
-  await expect(myList.locator('li').filter({ hasText: revealTxId.slice(0, 12) })
+  await expect(myList.locator('li').filter({ hasText: revealShort })
       .locator('[data-testid^="my-cube-badge"]'))
     .toContainText(/mempool/i);
 

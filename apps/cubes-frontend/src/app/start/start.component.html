@@ -289,7 +289,7 @@
               <p class="fw-bold small mb-2">Breakdown</p>
               <div class="d-flex justify-content-between">
                 <span class="text-muted small">Source</span>
-                <code class="small" data-testid="mint-found-funds-source">{{ sel.txid.slice(0, 12) }}…:{{ sel.vout }}</code>
+                <code class="small text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</code>
               </div>
               <div class="d-flex justify-content-between">
                 <span class="text-muted small">Available</span>
@@ -347,12 +347,12 @@
                 assets, so this mint will be funded by a coin that carries:
               }
               <ul class="mb-1 mt-1 ps-3" data-testid="mint-asset-notice-list">
-                @for (row of noticeAssetRows(); track row.label) {
+                @for (row of noticeAssetRows(); track row.title ?? row.label) {
                   <li>
                     @if (row.href) {
-                      <a [href]="row.href" target="_blank" rel="noopener" data-testid="mint-asset-notice-item">{{ row.label }}</a>
+                      <a [href]="row.href" target="_blank" rel="noopener" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</a>
                     } @else {
-                      <span data-testid="mint-asset-notice-item">{{ row.label }}</span>
+                      <span data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</span>
                     }
                   </li>
                 }
@@ -389,7 +389,7 @@
                        [attr.data-testid]="'mint-expert-row-' + idx">
                     <div class="d-flex justify-content-between align-items-center">
                       <div class="me-3">
-                      <code class="small">{{ row.utxo.txid.slice(0, 12) }}…:{{ row.utxo.vout }}</code>
+                      <code class="small text-nowrap" [attr.data-testid]="'mint-expert-outpoint-' + idx" [title]="row.utxo.txid + ':' + row.utxo.vout">{{ row.utxo.txid | shortId }}:{{ row.utxo.vout }}</code>
                       · {{ row.utxo.value | number }} sat
                       @if (row.simulation) {
                         · fee <strong data-testid="mint-row-fee">{{ rowFeeLabel(row) }}</strong>
@@ -469,12 +469,12 @@
                     @if (assets.length) {
                       <div class="small mt-1" [attr.data-testid]="'mint-expert-assets-' + idx">
                         <span class="text-muted">Assets on this UTXO:</span>
-                        @for (asset of assets; track asset.kind + asset.label) {
+                        @for (asset of assets; track asset.kind + (asset.title ?? asset.label)) {
                           <span class="ms-2 d-inline-block">
                             @if (asset.href; as href) {
-                              <a [href]="href" target="_blank" rel="noopener" class="font-monospace text-break">{{ asset.label }}</a>
+                              <a [href]="href" target="_blank" rel="noopener" class="font-monospace" [attr.title]="asset.title ?? null">{{ asset.label }}</a>
                             } @else {
-                              <span class="font-monospace text-break">{{ asset.label }}</span>
+                              <span class="font-monospace" [attr.title]="asset.title ?? null">{{ asset.label }}</span>
                             }
                           </span>
                         }
@@ -614,7 +614,7 @@
     </p>
     <p class="small text-muted mb-3">
       Track it anytime on
-      <a [href]="'https://ordpool.space/tx/' + res.revealTxId" target="_blank" rel="noopener"><code data-testid="mint-reveal-txid" [attr.aria-label]="res.revealTxId">{{ res.revealTxId.slice(0, 12) }}…</code></a>
+      <a [href]="'https://ordpool.space/tx/' + res.revealTxId" target="_blank" rel="noopener"><code data-testid="mint-reveal-txid" [attr.aria-label]="res.revealTxId" [title]="res.revealTxId">{{ res.revealTxId | shortId }}</code></a>
       (opens ordpool.space).
     </p>
     <!-- Test-only hook: the e2e verifies both commit + reveal confirm
@@ -663,7 +663,7 @@
           <div>
             <a [routerLink]="['/inscription', m.inscriptionId]"><strong>Cube #{{ m.inscriptionNumber }}</strong></a><br>
             <span class="badge text-bg-success" data-testid="my-cube-badge-confirmed">✅ Confirmed@if (m.blockHeight) { · block {{ m.blockHeight }}}</span>
-            <a class="ms-1 small" [href]="'https://ordpool.space/tx/' + m.revealTxId" target="_blank" rel="noopener"><code>{{ m.revealTxId.slice(0, 12) }}…</code></a>
+            <a class="ms-1 small" [href]="'https://ordpool.space/tx/' + m.revealTxId" target="_blank" rel="noopener"><code [title]="m.revealTxId">{{ m.revealTxId | shortId }}</code></a>
           </div>
         } @else {
           @let ls = mintStatus.statusOf(m.revealTxId)();
@@ -681,7 +681,7 @@
             } @else {
               <span class="badge text-bg-secondary" data-testid="my-cube-badge-pending">📡 Broadcasting…</span>
             }
-            <a class="ms-1 small" [href]="'https://ordpool.space/tx/' + m.revealTxId" target="_blank" rel="noopener"><code>{{ m.revealTxId.slice(0, 12) }}…</code></a>
+            <a class="ms-1 small" [href]="'https://ordpool.space/tx/' + m.revealTxId" target="_blank" rel="noopener"><code [title]="m.revealTxId">{{ m.revealTxId | shortId }}</code></a>
           </div>
         }
       </li>

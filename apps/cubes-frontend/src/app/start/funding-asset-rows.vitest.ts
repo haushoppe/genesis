@@ -29,15 +29,18 @@ describe('inscriptionTxid', () => {
 });
 
 describe('fundingAssetRows', () => {
-  it('lists an inscription by its own id and links its transaction', () => {
+  it('lists an inscription by its id shortened in the middle, the full id in title, and links its transaction', () => {
     expect(fundingAssetRows(withAssets({ inscriptionIds: [INSCRIPTION] }))).toEqual([
-      { kind: 'inscription', label: INSCRIPTION, href: `https://ordpool.space/tx/${TXID}` },
+      { kind: 'inscription', label: 'aaaaaa...aaaai0', title: INSCRIPTION, href: `https://ordpool.space/tx/${TXID}` },
     ]);
   });
 
   it('lists every inscription, never a count', () => {
     const rows = fundingAssetRows(withAssets({ inscriptionIds: [INSCRIPTION, `${TXID}i1`] }));
-    expect(rows.map((r) => r.label)).toEqual([INSCRIPTION, `${TXID}i1`]);
+    expect(rows.map((r) => [r.label, r.title])).toEqual([
+      ['aaaaaa...aaaai0', INSCRIPTION],
+      ['aaaaaa...aaaai1', `${TXID}i1`],
+    ]);
   });
 
   it('links cats to the sat they ride, and says how many', () => {
@@ -210,5 +213,13 @@ describe('cats by number', () => {
         ]);
       }
     });
+  });
+});
+
+describe('assetDetailRows for an inscription', () => {
+  it('shows the notice row shortened in the middle, the full id in title, linked to its transaction', () => {
+    expect(assetDetailRows({ inscriptionIds: [INSCRIPTION], runeNames: [], catIds: [], rareSat: null })).toEqual([
+      { kind: 'inscription', label: 'aaaaaa...aaaai0', title: INSCRIPTION, href: `https://ordpool.space/tx/${TXID}` },
+    ]);
   });
 });

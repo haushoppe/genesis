@@ -253,7 +253,10 @@ async function settled(component: StartView): Promise<void> {
 }
 
 /** The labels of the notice rows, which is what a reader sees listed. */
-const labels = (component: StartView) => component.noticeAssetRows().map((r) => r.label);
+// The identifier each notice row names, in full: an inscription row shows its
+// id shortened and carries the whole id in `title`, which is what tells two
+// inscriptions apart. The shortened text is pinned in funding-asset-rows.vitest.ts.
+const labels = (component: StartView) => component.noticeAssetRows().map((r) => r.title ?? r.label);
 
 describe('the funding notice describes the coin that will be spent', () => {
   beforeEach(() => {

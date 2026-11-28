@@ -229,7 +229,8 @@ function renderNotice(dropped: DroppedSelection, replacement: TxnOutput | null):
 }
 
 const collapsed = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-const short = (u: { txid: string; vout: number }) => `${u.txid.slice(0, 12)}…:${u.vout}`;
+// The txid shortened in the middle (six characters each side), then the vout.
+const short = (u: { txid: string; vout: number }) => `${u.txid.slice(0, 6)}...${u.txid.slice(-6)}:${u.vout}`;
 
 describe('droppedSelection: a replaced funding pick is named, never shown as the reader\'s pick', () => {
   beforeEach(() => {
@@ -412,6 +413,15 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
       `The funding coin you picked, ${short(BIG)}, is no longer the coin this mint spends. Pick a coin below. ` +
       `No other coin is picked for you.`,
     );
+  });
+
+  it('shows both coins shortened in the middle, each full outpoint one hover away', () => {
+    const el = renderNotice({ txid: BIG.txid, vout: BIG.vout, reason: 'gone' }, SMALL);
+    for (const [testid, coin] of [['mint-dropped-selection-coin', BIG], ['mint-dropped-selection-replacement', SMALL]] as const) {
+      const code = el.querySelector(`[data-testid="${testid}"]`);
+      expect(code?.textContent?.trim()).toBe(short(coin));
+      expect(code?.getAttribute('title')).toBe(`${coin.txid}:${coin.vout}`);
+    }
   });
 
   it('says a pick whose contents changed is not the reader\'s pick any more, in a full sentence', () => {

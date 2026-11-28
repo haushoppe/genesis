@@ -130,7 +130,7 @@
         <td>{{ attribute.trait_type }}:</td>
         <td class="ps-2">
           @if (attribute.trait_type.includes('Side')) {
-            <a [href]="environment.ordinalsExplorerDetails + attribute.value" target="_blank" rel="noopener">
+            <a [href]="environment.ordinalsExplorerDetails + attribute.value" target="_blank" rel="noopener" [title]="attribute.value">
               ◉ {{ attribute.value | shortenAddress }}
             </a>
           } @else {

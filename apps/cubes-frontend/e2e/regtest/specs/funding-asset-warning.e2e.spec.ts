@@ -20,6 +20,8 @@ import {
   openDetails,
   openMintCheckout,
   RENDERABLE_SIDE_IDS,
+  phoneShot,
+  STATE_SHOTS,
 } from '../regtest-helpers';
 import {
   getOrdInscription,
@@ -64,14 +66,6 @@ const DIRTY_SATS = 300_000;
  */
 const ASSETS: DirtyCoinAsset[] = ['inscription', 'cat', 'rune', 'rareSat'];
 
-
-/**
- * Documentation screenshots live OUTSIDE Playwright's outputDir, which is
- * cleared at the start of every run: a picture written there is gone the moment
- * anyone runs another spec, which is not what "the screenshot exists" should
- * mean. Gitignored; regenerate by running this lane.
- */
-const STATE_SHOTS = path.resolve(__dirname, '../.state-screenshots');
 
 let browser: Browser;
 
@@ -142,6 +136,7 @@ for (const asset of ASSETS) {
   if (asset === 'inscription') {
     fs.mkdirSync(STATE_SHOTS, { recursive: true });
     await shot.screenshot({ path: path.resolve(STATE_SHOTS, 'funding-warning-one-address.png') });
+    await phoneShot(page, shot, 'funding-warning-one-address');
   }
 
   // Names the SPECIFIC asset, which is the difference between a warning and a
@@ -157,6 +152,11 @@ for (const asset of ASSETS) {
   // cat", without taking the expected value from the code under test. A fresh
   // chain's first cat is #0, which also keeps the falsy-number trap in view.
   const picker = page.locator('[data-testid="mint-expert-details"]');
+  // Every picker row names its coin by outpoint, the txid shortened in the
+  // middle and the full outpoint in title.
+  const outpoint = picker.locator('[data-testid="mint-expert-outpoint-0"]');
+  await expect(outpoint).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
+  await expect(outpoint).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   if (asset === 'cat') {
     const { number } = await getOrdInscription(dirty.assetId);
     await expect(picker).toContainText(`Cat #${number}`);
@@ -167,7 +167,9 @@ for (const asset of ASSETS) {
     await expect(picker).toContainText(/rare sat:/);
     await expect(picker).toContainText(dirty.assetId);
   } else {
-    await expect(picker).toContainText(dirty.assetId);
+    // An inscription id is shortened in the middle, the full id in title.
+    await expect(picker).toContainText(`${dirty.assetId.slice(0, 6)}...${dirty.assetId.slice(-6)}`);
+    await expect(picker.locator(`[title="${dirty.assetId}"]`)).toHaveCount(1);
   }
 
   // THE FEE COLUMN. Per-coin cost is a consequence of picking that coin exactly
@@ -196,6 +198,7 @@ for (const asset of ASSETS) {
     await page.locator('[data-testid="mint-checkout"]').screenshot({
       path: path.resolve(STATE_SHOTS, 'funding-expert-picked.png'),
     });
+    await phoneShot(page, page.locator('[data-testid="mint-checkout"]'), 'funding-expert-picked');
   }
 
   if (asset === 'inscription') {

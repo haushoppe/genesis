@@ -526,6 +526,18 @@ jobs:
           path: net-log/
           retention-days: 7
 
+      # The state screenshots (desktop and 390 px) the specs write, on every
+      # run: judging how a state looks needs the picture, and a lane that only
+      # uploads on failure never shows the passing look.
+      - name: Upload the state screenshots
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.wallet }}-state-screenshots
+          path: apps/cubes-frontend/e2e/regtest/.state-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Dump docker logs on failure
         if: failure()
         run: |

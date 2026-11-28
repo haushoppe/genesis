@@ -253,7 +253,7 @@
             <!-- min-width: Bootstrap gives an input-group's control min-width 0, so
                  on a phone the four tier buttons squeezed it to nothing and the
                  typed rate was invisible. With a floor the buttons wrap instead. -->
-            <input id="feeRate" data-testid="cube-fee-rate" type="number" class="form-control" style="min-width: 5rem" [formField]="mintForm.feeRate" />
+            <input id="feeRate" data-testid="cube-fee-rate" type="number" step="any" class="form-control" style="min-width: 5rem" [formField]="mintForm.feeRate" />
             <span class="input-group-text">sat/vB</span>
             @if (recommendedFees(); as fees) {
               @for (tier of feeTiers; track tier.testId) {

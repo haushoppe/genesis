@@ -448,7 +448,8 @@ describe('the funding notice describes the coin that will be spent', () => {
     // The click the SDK refuses. Nothing is signed, and the message names the
     // coin that was dropped.
     await component.mint();
-    expect(component.fundingReconfirm()).toContain(`${BIG.txid}:${BIG.vout}`);
+    // The SDK shortens the outpoint in its own message (six characters, then four).
+    expect(component.fundingReconfirm()).toContain(`${BIG.txid.slice(0, 6)}...${BIG.txid.slice(-4)}:${BIG.vout}`);
     expect(component.fundingReconfirm()).toContain('Confirm a funding UTXO again');
 
     // The stale pin is released, so the panel now describes the coin that

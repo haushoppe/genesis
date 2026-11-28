@@ -1,0 +1,231 @@
+/**
+ * @test-kind unit
+ * Real:   StartComponent class through Angular DI (no template) with its own mint gate
+ *         (validateInscribeOperation), the SDK's InscribeMintOrchestrator building the real commit
+ *         and reveal, PastMintsService, Cat21Service, UtxoContentScanner and WalletService
+ *         (ordpool-sdk, constructed as in app.config.ts)
+ * Faked:  fetch -> the esplora UTXO list and fee estimate and both ord `/output` answers for the
+ *         one clean coin; the signature -> a prompt that records the unsigned PSBT and stops there,
+ *         so nothing is broadcast; WalletService storage -> an in-memory watch-only identity;
+ *         environment -> the real one with loopback hosts and a regtest tip
+ * Proves: a fractional fee rate (1.5 sat/vB) passes the page's gate and the SDK's and reaches the
+ *         signature, and a rate under Bitcoin Core's relay floor (0.1 sat/vB) is refused before it.
+ *         Seam test, load-bearing: the gate is the SDK's, and only a consumer composing it with its
+ *         own form can show the click gets through.
+ */
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { of } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Loopback hosts and a regtest chain: the default environment's tip address is
+// the '???' placeholder, which makes deriveNetwork() throw, and its hosts are
+// production ones, which no unit spec names. SPREAD the real environment so a
+// field added later is present here too.
+vi.mock('../../environments/environment', async () => {
+  const actual = await vi.importActual<typeof import('../../environments/environment')>(
+    '../../environments/environment',
+  );
+  return {
+    environment: {
+      ...actual.environment,
+      network: 'regtest' as const,
+      mempoolApiUrl: 'http://127.0.0.1:3010',
+      ordApiUrl: 'http://127.0.0.1:8081',
+      cat21OrdApiUrl: 'http://127.0.0.1:8080',
+      sideImageProbeBase: 'http://127.0.0.1:8081',
+      haushoppeTipAddress: 'bcrt1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqvg32hk',
+      cubesIndexBase: '',
+      archiveBase: '',
+      suggestionGalleries: [],
+    },
+  };
+});
+
+import {
+  Cat21SdkConfig,
+  Cat21Service,
+  cleanOutputFixture,
+  getDummyKeypair,
+  InscribeMintOrchestrator,
+  KnownOrdinalWalletType,
+  LAST_CONNECTED_WALLET,
+  Network,
+  toScureNetwork,
+  TxnOutput,
+  UtxoContentScanner,
+  WalletService,
+} from 'ordpool-sdk';
+import { electrsConfirmedUtxoFixture, recommendedFeesFixture } from 'ordpool-sdk/testing';
+import { hex } from '@scure/base';
+
+import { environment } from '../../environments/environment';
+import { bitcoinNetwork, cat21Config } from '../shared/sdk-tokens';
+import { PastMintsService } from '../services/past-mints.service';
+import { SideImageProbeService } from './side-image-probe.service';
+import { StartComponent } from './start.component';
+
+const dummy = getDummyKeypair(toScureNetwork(Network.Regtest));
+const IDENTITY = { ordinals: dummy.addressP2TR, payment: dummy.addressP2WPKH };
+
+/** The only coin the wallet holds; clean, and covers the mint many times over. */
+const COIN: TxnOutput = electrsConfirmedUtxoFixture({ txid: 'c'.repeat(64), vout: 0, value: 300_000 });
+const COIN_OUTPOINT = `${COIN.txid}:${COIN.vout}`;
+
+const VALID_SIDE = `${'a'.repeat(64)}i0`;
+
+/** A Response the SDK's fetch helpers read: status plus a JSON body. */
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}
+
+/**
+ * The network as the SDK sees it: the esplora UTXO list and fee estimate and
+ * both ord `/output` answers for the one coin. Anything else, a broadcast
+ * included, is a request this spec did not expect and fails loudly.
+ */
+function stubNetwork(): void {
+  const output = cleanOutputFixture();
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === `${environment.mempoolApiUrl}/api/address/${IDENTITY.payment}/utxo`) return json([COIN]);
+    if (url === `${environment.mempoolApiUrl}/api/v1/fees/recommended`) return json(recommendedFeesFixture());
+    if (url === `${environment.ordApiUrl}/output/${COIN_OUTPOINT}`) return json(output.ord);
+    if (url === `${environment.cat21OrdApiUrl}/output/${COIN_OUTPOINT}`) return json(output.cat21Ord);
+    throw new Error(`unexpected request in spec: ${url}`);
+  }));
+}
+
+/** In-memory `StorageLike` holding the watch-only identity WalletService restores. */
+function storageWith(identity: { ordinals: string; payment: string }) {
+  const map = new Map<string, string>([[LAST_CONNECTED_WALLET, JSON.stringify({
+    type: KnownOrdinalWalletType.xpub,
+    ordinalsAddress: identity.ordinals,
+    ordinalsPublicKey: hex.encode(dummy.dummyPublicKey),
+    paymentAddress: identity.payment,
+    paymentPublicKey: hex.encode(dummy.dummyPublicKey),
+    signingSupported: true,
+  })]]);
+  return {
+    getValue: (k: string) => map.get(k) ?? null,
+    setValue: (k: string, v: string) => { map.set(k, v); },
+    removeItem: (k: string) => { map.delete(k); },
+  };
+}
+
+/** The component's protected and private members this spec reads. */
+interface StartView {
+  orch: InscribeMintOrchestrator;
+  canMint(): boolean;
+  mint(): Promise<void>;
+  mintGateError(): string | null;
+  mintError(): string | null;
+  mintFormData: { update(fn: (v: Record<string, unknown>) => Record<string, unknown>): void };
+}
+
+function startComponent(feeRate: number): { component: StartView; pastMints: PastMintsService } {
+  const config: Cat21SdkConfig = {
+    mempoolApiUrl: environment.mempoolApiUrl,
+    cat21ApiUrl: 'http://127.0.0.1:3011',
+    ordApiUrl: environment.ordApiUrl,
+    cat21OrdApiUrl: environment.cat21OrdApiUrl,
+  };
+  TestBed.configureTestingModule({
+    providers: [
+      provideZonelessChangeDetection(),
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: NgbModal, useValue: { open: vi.fn() } },
+      { provide: cat21Config, useValue: config },
+      { provide: bitcoinNetwork, useValue: Network.Regtest },
+      { provide: Cat21Service, useFactory: () => new Cat21Service(config, Network.Regtest) },
+      { provide: UtxoContentScanner, useFactory: () => new UtxoContentScanner(config) },
+      { provide: WalletService, useFactory: () => new WalletService({ storage: storageWith(IDENTITY), network: Network.Regtest }) },
+      {
+        provide: SideImageProbeService,
+        useValue: { probe: (ids: readonly string[]) => of(Object.fromEntries(ids.map((id) => [id, 'ok']))) },
+      },
+    ],
+  });
+  const pastMints = TestBed.inject(PastMintsService);
+  const component = TestBed.runInInjectionContext(() => new StartComponent()) as unknown as StartView;
+  component.mintFormData.update((v) => ({
+    ...v,
+    inscriptionId1: VALID_SIDE, inscriptionId2: VALID_SIDE, inscriptionId3: VALID_SIDE,
+    inscriptionId4: VALID_SIDE, inscriptionId5: VALID_SIDE, inscriptionId6: VALID_SIDE,
+    feeRate,
+  }));
+  TestBed.tick();
+  return { component, pastMints };
+}
+
+/** Waits until the page's own state says the click can go. */
+async function mintReady(component: StartView): Promise<void> {
+  await vi.waitFor(() => {
+    TestBed.tick();
+    if (!component.canMint()) throw new Error('mint not ready yet');
+  }, { timeout: 5_000, interval: 25 });
+}
+
+/**
+ * The real orchestrator's mint, with a signature step that records the
+ * unsigned transaction it was handed and stops. Reaching it means every gate
+ * before the signature let the click through.
+ */
+function stopAtSignature(component: StartView): { signed: unknown[] } {
+  const reached = { signed: [] as unknown[] };
+  const real = component.orch.mint.bind(component.orch);
+  vi.spyOn(component.orch, 'mint').mockImplementation(() => real(async (unsigned: unknown) => {
+    reached.signed.push(unsigned);
+    throw new Error('the mint reached the signature');
+  }));
+  return reached;
+}
+
+describe('a fractional fee rate reaches the signature', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('mints at 1.5 sat/vB: the page and the SDK gate let it through to the wallet', async () => {
+    stubNetwork();
+    const { component } = startComponent(1.5);
+    await mintReady(component);
+    const reached = stopAtSignature(component);
+
+    await component.mint();
+
+    expect(component.mintGateError()).toBeNull();
+    expect(reached.signed).toHaveLength(1);
+    expect(component.mintError()).toContain('the mint reached the signature');
+  });
+
+  it('refuses 0.05 sat/vB, under the relay floor, before anything is built', async () => {
+    stubNetwork();
+    const { component } = startComponent(0.05);
+    // Given the page every chance to call it ready: the wallet's coins are
+    // read the same as in the case above.
+    await vi.waitFor(() => {
+      TestBed.tick();
+      if (component.orch.getSnapshot().state !== 'ready') throw new Error(`orchestrator is ${component.orch.getSnapshot().state}`);
+    }, { timeout: 4_000, interval: 25 });
+    const reached = stopAtSignature(component);
+
+    expect(component.canMint()).toBe(false);
+    await component.mint();
+    expect(reached.signed).toEqual([]);
+    expect(component.orch.mint).not.toHaveBeenCalled();
+  });
+});

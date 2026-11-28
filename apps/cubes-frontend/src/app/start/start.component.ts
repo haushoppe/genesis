@@ -11,6 +11,7 @@ import {
   InscribeMintOrchestrator,
   InscribeRevealPendingError,
   isFundingSelectionChangedError,
+  isRelayableFeeRate,
   InscribeSnapshot,
   InscribeUtxoSimulation,
   InscribeWalletContext,
@@ -914,7 +915,7 @@ export class StartComponent {
         if (hasSelection) return null;
         // Reject non-finite rates (Infinity from a `1e999` input, NaN) so
         // the Cost line never renders "Infinity sat" / "NaN sat".
-        if (warn || !Number.isFinite(feeRate) || feeRate <= 0) return null;
+        if (warn || !isRelayableFeeRate(feeRate)) return null;
         try {
           const { network, dummy, fundingInput } = this.simContext();
           const sim = simulateInscribeFees({
@@ -1047,11 +1048,12 @@ export class StartComponent {
     toObservable(this.mintFormData)
       .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
       .subscribe((v) => {
-        // Only forward finite, positive rates: an Infinity/NaN feeRate would
-        // make every UTXO's fundingRequirementSats Infinity, tripping a false
-        // "insufficient funds" alert. The form's max(1000) validator disables
-        // Mint for such a rate; this keeps the orchestrator sim clean too.
-        if (Number.isFinite(v.feeRate) && v.feeRate > 0) this.orch.setFeeRate(v.feeRate);
+        // Only forward a rate a node relays (the SDK's own floor, 0.1 sat/vB):
+        // an Infinity/NaN feeRate would make every UTXO's fundingRequirementSats
+        // Infinity, tripping a false "insufficient funds" alert, and the
+        // orchestrator ignores a rate under the floor anyway. The form's
+        // min/max validators disable Mint for such a rate.
+        if (isRelayableFeeRate(v.feeRate)) this.orch.setFeeRate(v.feeRate);
         if (!this.mintForm().valid()) return;
         this.orch.setContent({
           source: { kind: 'file', body: this.cubeBody(), contentType: 'text/html;charset=utf-8' },

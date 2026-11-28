@@ -127,3 +127,22 @@
   font-family: var(--bs-font-monospace);
   font-size: 0.9em;
 }
+
+// How much of the relay limit the reveal uses. A plain bar; the danger colour
+// only when the SDK refuses the reveal as too heavy.
+.weight-bar {
+  height: 0.35rem;
+  margin-top: 0.25rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-secondary-bg);
+  overflow: hidden;
+}
+
+.weight-bar-fill {
+  height: 100%;
+  background: var(--bs-secondary-color);
+}
+
+.weight-bar-fill-over {
+  background: var(--bs-danger);
+}

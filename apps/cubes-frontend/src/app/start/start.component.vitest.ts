@@ -85,7 +85,14 @@ describe('StartComponent: watch-only mint wiring', () => {
   const walletAddress = dummy.addressP2TR; // valid bcrt1p (regtest taproot)
   const FUNDING_REQUIREMENT_SATS = 3000;
   const fakeUtxo = electrsConfirmedUtxoFixture({ txid: 'b'.repeat(64), vout: 0, value: 500_000 });
-  const viableSim = { utxo: fakeUtxo, simulation: { fundingRequirementSats: FUNDING_REQUIREMENT_SATS }, insufficient: false };
+  // The SDK's preview reports what leaves the wallet (`totalSpentSats`); the
+  // page reads the checkout total from it.
+  const viableSim = {
+    utxo: fakeUtxo,
+    simulation: { fundingRequirementSats: FUNDING_REQUIREMENT_SATS },
+    preview: { totalSpentSats: FUNDING_REQUIREMENT_SATS },
+    insufficient: false,
+  };
 
   /**
    * A snapshot in the shape InscribeMintOrchestrator emits, for driving derived
@@ -332,7 +339,7 @@ describe('StartComponent: watch-only mint wiring', () => {
     // to null, never to a dead screen.
     const c = component as unknown as { recommendedFees(): unknown; totalSpendSats(): number | null };
 
-    // A viable snapshot → the checkout total resolves (funding 3000; change clears dust).
+    // A viable snapshot → the checkout total resolves (the preview's 3000).
     setSnap({ state: 'ready', selectedUtxo: null });
     expect(c.totalSpendSats()).toBe(3000);
 

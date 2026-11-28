@@ -128,6 +128,9 @@ interface StartView {
   mintGateError(): string | null;
   totalVsize(): number | null;
   totalSpendLabel(): string;
+  totalSpendSats(): number | null;
+  revealVerdict(): { revealWeight: number; limit: number; tooHeavy: boolean } | null;
+  weightShare(verdict: { revealWeight: number; limit: number }): number;
   money(sats: number): string;
   selectedRow(): { simulation: unknown; preview: unknown } | null;
   mintError(): string | null;
@@ -319,5 +322,49 @@ describe('the cost line and Details carry fiat when a live rate is known', () =>
     const { component } = startComponent(10, undefined);
     await mintReady(component);
     expect(component.money(546)).toBe('546 sat');
+  });
+});
+
+describe('the parts of the price add up to the coin, from the SDK preview', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('change + tip + postage + fees = the coin, and the price is what does not come back', async () => {
+    stubNetwork();
+    const { component } = startComponent(10);
+    await mintReady(component);
+    const preview = component.orch.getSnapshot().simulations.find((s) => s.utxo.txid === COIN.txid)?.preview;
+    expect(preview).toBeTruthy();
+    if (!preview) return;
+
+    // This coin covers the mint many times over, so change comes back and a
+    // tip is paid: every part is present.
+    expect(preview.changeSats).toBeGreaterThan(0);
+    expect(preview.tipSats).toBeGreaterThan(0);
+    expect((preview.changeSats ?? 0) + (preview.tipSats ?? 0) + preview.postageSats + preview.totalFeeSats).toBe(COIN.value);
+
+    expect(component.totalSpendSats()).toBe(preview.totalSpentSats);
+    expect(component.totalSpendSats()).toBe(COIN.value - (preview.changeSats ?? 0));
+  });
+
+  it('the relay-limit bar reads the SDK verdict, its share of the limit capped at the whole bar', async () => {
+    stubNetwork();
+    const { component } = startComponent(10);
+    await mintReady(component);
+    const verdict = component.revealVerdict();
+    expect(verdict).toEqual(component.orch.getSnapshot().revealWeight);
+    expect(verdict?.tooHeavy).toBe(false);
+    expect(verdict?.limit).toBe(400_000);
+
+    expect(component.weightShare({ revealWeight: 100_000, limit: 400_000 })).toBe(25);
+    expect(component.weightShare({ revealWeight: 500_000, limit: 400_000 })).toBe(100);
   });
 });

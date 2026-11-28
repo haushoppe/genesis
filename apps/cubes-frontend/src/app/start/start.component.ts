@@ -33,7 +33,6 @@ import {
   formatSatsWithUsd,
   getAddressNetwork,
   getDummyKeypair,
-  getMinimumUtxoSize,
   prepareInscribeFundingInput,
   simulateInscribeFees,
   singleAddressCaveat,
@@ -758,27 +757,26 @@ export class StartComponent {
   private readonly psbtSignTemplate = viewChild.required<TemplateRef<unknown>>('psbtSignModal');
 
   /**
-   * User-facing wallet spend for the auto-picked UTXO — miner fees
-   * (commit + reveal) + the 546-sat postage kept as the cube UTXO +
-   * the small HAUSHOPPE tip. Everything the wallet debits.
-   *
-   * `fundingRequirementSats` is the MINIMUM the UTXO must cover; the
-   * wallet's actual debit equals `utxo.value - change`, and when
-   * `change < dustLimit` the PSBT drops the change output and the
-   * wallet signs a debit for the entire UTXO. Report the honest
-   * amount the user will see in their wallet prompt.
+   * What leaves the wallet for the coin this mint spends: miner fees for
+   * commit and reveal, the postage the cube lives on and the HAUS HOPPE tip,
+   * as the SDK's preview reports it (`totalSpentSats`). A leftover below the
+   * payment address's dust floor is part of the commit fee there, so this is
+   * the whole coin when no change comes back: the amount the wallet prompt
+   * shows.
    */
-  protected readonly totalSpendSats = computed<number | null>(() => {
-    const row = this.selectedRow();
-    if (!row) return null;
-    const funding = row.simulation.fundingRequirementSats;
-    const utxoValue = row.utxo.value;
-    const wallet = this.connectedWallet();
-    if (!wallet) return funding;
-    const changeMin = getMinimumUtxoSize(wallet.paymentAddress);
-    const change = utxoValue - funding;
-    return change < changeMin ? utxoValue : funding;
-  });
+  protected readonly totalSpendSats = computed<number | null>(() => this.selectedRow()?.preview?.totalSpentSats ?? null);
+
+  /**
+   * The SDK's verdict on the reveal's weight against the relay limit, for the
+   * bar in Details and the reason above the button. Null until there is
+   * something to measure.
+   */
+  protected readonly revealVerdict = computed(() => this.snap().revealWeight);
+
+  /** How far the bar fills: the reveal's share of the limit, capped at the whole bar. */
+  protected weightShare(verdict: { revealWeight: number; limit: number }): number {
+    return Math.min(100, (verdict.revealWeight / verdict.limit) * 100);
+  }
 
   /**
    * Every candidate coin, fundable or not, in the order the SDK reports them.

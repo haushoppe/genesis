@@ -269,9 +269,9 @@
            Opens by itself when the SDK refused a click or replaced the
            reader's pick: those say which coin is NOT being spent, and a reason
            folded away is not a reason the reader was given. -->
-      @if (effectiveFundingUtxo() || fundingReconfirm() || droppedSelection()) {
+      @if (effectiveFundingUtxo() || fundingReconfirm() || droppedSelection() || revealVerdict()?.tooHeavy) {
         <details class="mb-3" data-testid="mint-advanced"
-                 [attr.open]="fundingReconfirm() || droppedSelection() ? '' : null">
+                 [attr.open]="fundingReconfirm() || droppedSelection() || revealVerdict()?.tooHeavy ? '' : null">
           <summary class="text-muted small" style="cursor: pointer">Details</summary>
           <div class="mt-2">
             <!-- The SDK refused the click because the picked coin is gone or no
@@ -332,24 +332,51 @@
                       <span class="text-end" data-testid="mint-found-funds-postage">{{ money(preview.postageSats) }}</span>
                     </div>
                   }
-                  <!-- The dust-cliff band: this coin's leftover was too small to
-                       pay its own way as a change output, so it went to the
-                       miner. Only the COMMIT can do this; the reveal's fee is
-                       reserved inside the commit output. The one number here a
-                       reader can act on: another coin avoids it. -->
-                  @if (feeReading(selRow) === 'overpay') {
+                  @if (selRow.preview; as preview) {
+                    <!-- What comes back. When the leftover is below the payment
+                         address's dust floor it goes to the miners instead (the
+                         dust-cliff band), the one number here a reader can act
+                         on: another coin avoids it. -->
                     <div class="d-flex justify-content-between gap-2">
-                      <span class="text-muted">Over-pay</span>
-                      <span class="text-muted text-end" data-testid="mint-found-funds-dust-fold">
-                        +{{ selRow.simulation.commitAbsorbedSubDustSats | number }} sat: this coin's change was too small to keep, so it went to the miner
-                      </span>
+                      <span class="text-muted text-nowrap">Change back to you</span>
+                      @if (preview.changeSats !== null) {
+                        <span class="text-end" data-testid="mint-found-funds-change">{{ money(preview.changeSats) }}</span>
+                      } @else {
+                        <span class="text-muted text-end" data-testid="mint-found-funds-dust-fold">none, {{ preview.absorbedSubDustSats | number }} sat was too small to keep and went to the miners</span>
+                      }
                     </div>
+                    <!-- Part of what this cube costs, so the parts add up to the
+                         price; said once, quietly, not as a line of its own
+                         weight. -->
+                    @if (preview.tipSats !== null) {
+                      <div class="d-flex justify-content-between gap-2 text-muted">
+                        <span>HAUS HOPPE tip</span>
+                        <span class="text-end" data-testid="mint-found-funds-tip">{{ money(preview.tipSats) }}</span>
+                      </div>
+                    }
                   }
                   <div class="d-flex justify-content-between gap-2">
                     <span class="text-muted">Size</span>
                     <span class="text-end" data-testid="mint-found-funds-vsize">commit {{ selRow.simulation.commitVsize | number }} vB + reveal {{ selRow.simulation.revealVsize | number }} vB</span>
                   </div>
                 }
+              </div>
+            }
+
+            <!-- How much of the relay limit the reveal uses (MAX_STANDARD_TX_WEIGHT),
+                 from the SDK's verdict. Plain unless the SDK refuses the reveal
+                 as too heavy; then the reason stands above the button too. -->
+            @if (revealVerdict(); as verdict) {
+              <div class="small mt-2" data-testid="mint-reveal-weight">
+                <div class="d-flex justify-content-between gap-2">
+                  <span class="text-muted">Relay limit</span>
+                  <span class="text-end" [class.text-danger]="verdict.tooHeavy">{{ verdict.revealWeight | number }} of {{ verdict.limit | number }} weight units</span>
+                </div>
+                <div class="weight-bar" role="meter" aria-label="Reveal weight against the relay limit"
+                     [attr.aria-valuenow]="verdict.revealWeight" aria-valuemin="0" [attr.aria-valuemax]="verdict.limit">
+                  <div class="weight-bar-fill" [class.weight-bar-fill-over]="verdict.tooHeavy"
+                       [style.width.%]="weightShare(verdict)"></div>
+                </div>
               </div>
             }
           </div>
@@ -540,6 +567,13 @@
             Reconnect
           </button>
         </div>
+      }
+
+      <!-- The reason a mint is refused before any coin is offered: the reveal
+           would be over the relay limit. In the SDK's words, directly above
+           the disabled button. -->
+      @if (revealVerdict()?.tooHeavy && mintUserMessage(); as reason) {
+        <p class="small text-danger mb-0 mt-3" data-testid="mint-reveal-too-heavy">{{ reason }}</p>
       }
 
       <div class="d-flex flex-wrap align-items-center gap-3 mt-3">

@@ -1,25 +1,24 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { ExpertRequiredCause } from 'ordpool-sdk';
 
-import { bucketLabel } from './funding-bucket-label';
-
 /**
- * The warning over a blocked mint (`expert-required`), worded by WHY it is
+ * The box over a blocked mint (`expert-required`), worded by WHY it is
  * blocked. The cause is the SDK's `expertRequiredCause`, the same fact an
  * agent's error message is built from, so a person and an agent are told the
  * same thing (HQ CLAUDE.md, "An agent gets the same answer and the same facts
  * as a person").
  *
- * - `named-assets`: the covering coins carry assets the scan named, on a wallet
- *   that keeps ordinals and spending money on one address. The picker row lists
- *   them under its "asset found" badge.
- * - `unnamed-assets`: the scan says a coin carries something and cannot say
- *   what, so there is no list to point at.
- * - `unknown-content`: the scan failed, nothing is known about the coin, and
- *   the row's "Retry scan" asks again.
+ * It has the family notice's shape (HQ FORM-CONCEPT.md, "The funding
+ * states"): a title, one sentence, one action. The assets themselves are named
+ * on the coin cards, which the list shows open while the mint is blocked.
  *
- * Each badge is rendered with the picker's own label and colours, so the
- * warning points at exactly what the reader sees in the rows below it.
+ * - `named-assets`: every covering coin carries assets the scan named, on a
+ *   wallet that keeps ordinals and spending money on one address. The action
+ *   opens the coin list, where each card names what its coin carries.
+ * - `unnamed-assets`: the scan says the coins carry something and cannot say
+ *   what. Same action.
+ * - `unknown-content`: the scan failed, nothing is known about the coins. The
+ *   action asks the scan again.
  */
 @Component({
   selector: 'app-funding-expert-required',
@@ -28,26 +27,18 @@ import { bucketLabel } from './funding-bucket-label';
          data-testid="mint-expert-required" [attr.data-cause]="cause()">
       @switch (cause()) {
         @case ('named-assets') {
-          Every coin that can fund this mint carries an inscription, rune, cat or
-          rare sat, and this wallet keeps those on the same address as its spending
-          money, so no coin is picked for you. Choose one below. A coin marked
-          <span class="badge bg-danger-subtle text-danger-emphasis">{{ assetsLabel }}</span>
-          lists what it carries. Picking it means those assets leave the coin:
-          depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.
+          <strong class="d-block">Every coin that can pay this carries assets</strong>
+          <p class="mb-1">This wallet keeps them on the same address as its spending money, so no coin is picked for you. Whichever you choose, they leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.</p>
+          <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-expert-required-choose" (click)="chooseCoin.emit()">Choose a coin</button>
         }
         @case ('unnamed-assets') {
-          The scan reports assets on every coin that can fund this mint but cannot
-          say which, so no coin is picked for you. Choose one below. A coin marked
-          <span class="badge bg-danger-subtle text-danger-emphasis">{{ assetsLabel }}</span>
-          carries something even where nothing is listed. Picking it means those
-          assets leave the coin: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.
+          <strong class="d-block">Every coin that can pay this carries assets the scan cannot name</strong>
+          <p class="mb-1">No coin is picked for you. Whichever you choose, they leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.</p>
+          <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-expert-required-choose" (click)="chooseCoin.emit()">Choose a coin</button>
         }
         @case ('unknown-content') {
-          What the coins that can fund this mint carry could not be checked, so no
-          coin is picked for you. A coin marked
-          <span class="badge bg-warning-subtle text-warning-emphasis">{{ failedLabel }}</span>
-          may carry an inscription, rune, cat or rare sat. Press Retry scan on it to
-          check again, or choose a coin below.
+          <p class="mb-1">What the coins that can pay this carry could not be checked, so no coin is picked for you.</p>
+          <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-expert-required-retry" (click)="retryScan.emit()">Try again</button>
         }
       }
     </div>
@@ -56,6 +47,9 @@ import { bucketLabel } from './funding-bucket-label';
 export class FundingExpertRequired {
   readonly cause = input.required<ExpertRequiredCause>();
 
-  protected readonly assetsLabel = bucketLabel('assets');
-  protected readonly failedLabel = bucketLabel('failed');
+  /** "Choose a coin": the page opens the coin list. */
+  readonly chooseCoin = output<void>();
+
+  /** "Try again": the page asks the scan again for the coins it could not check. */
+  readonly retryScan = output<void>();
 }

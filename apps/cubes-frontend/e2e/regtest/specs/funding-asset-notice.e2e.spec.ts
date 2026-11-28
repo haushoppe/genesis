@@ -234,22 +234,24 @@ test('funding-notice: a separate-address wallet is told what the coin carries an
   await expect(cubes.locator('[data-testid="mint-expert-required"]')).toHaveCount(0);
   await expect(cubes.locator('[data-testid="mint-btn"]')).toBeEnabled();
 
-  // The breakdown must not claim a content-clean pick while the notice names
-  // what the coin carries. Found in the screenshot, not by an assertion: both
-  // sentences were true-looking on their own and contradicted each other on one
-  // screen.
-  await expect(cubes.locator('[data-testid="mint-checkout"]')).not.toContainText('Best content-clean UTXO auto-picked');
-  await expect(cubes.locator('[data-testid="mint-auto-pick-asset-note"]')).toBeVisible();
+  // One box per decision (HQ FORM-CONCEPT.md, "The funding states"): the
+  // notice is the only alert in the checkout, it says what it is about, and no
+  // sentence elsewhere calls this coin clean. Found in a screenshot once, not
+  // by an assertion: a clean-pick sentence and the notice were each
+  // true-looking on their own and contradicted each other on one screen.
+  await expect(cubes.locator('[data-testid="mint-checkout"] [role="alert"]')).toHaveCount(1);
+  await expect(notice).toContainText('This payment uses a coin that carries assets');
+  await expect(cubes.locator('[data-testid="mint-checkout"]')).not.toContainText('It carries no inscription, rune, cat or rare sat');
 
-  // Names the SPECIFIC asset. "A notice appeared" would pass against a notice
-  // describing a different coin.
   // Where the assets go depends on their offset in the coin, so the notice
   // names all three destinations, never one of them as a fact.
   await expect(notice.locator('[data-testid="mint-asset-notice-destination"]')).toHaveText(
-    'Spending it means those assets leave the coin: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.',
+    'They leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.',
   );
-  // The sentence after it starts after a space, as a reader sees the notice.
-  await expect(notice).toContainText('or to the miners. Your ordinals address is separate');
+  // Its one action leads to the coin list.
+  await expect(notice.getByRole('button', { name: 'Choose another coin' })).toBeVisible();
+  // Names the SPECIFIC asset. "A notice appeared" would pass against a notice
+  // describing a different coin.
   // Shortened in the middle, the full inscription id in title.
   await expect(notice).toContainText(`${dirty.assetId.slice(0, 6)}...${dirty.assetId.slice(-6)}`);
   await expect(notice.locator(`[title="${dirty.assetId}"]`)).toHaveCount(1);

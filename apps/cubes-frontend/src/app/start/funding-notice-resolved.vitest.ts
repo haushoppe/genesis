@@ -12,8 +12,7 @@
  *         every side renders; HttpClient -> HttpTestingController, nothing answered
  * Proves: the funding notice names the coin that WILL be spent. After an explicit pick the
  *         notice lists that coin's assets rather than the recommended coin's, and a pick of an
- *         asset coin while a clean coin covers raises the notice at all; the reassurance about a
- *         separate ordinals address is only given to a wallet that has one; a blocked mint marks
+ *         asset coin while a clean coin covers raises the notice at all; a blocked mint marks
  *         ord's best fit in the picker; and while the content scan runs the panel reports
  *         scanning rather than an empty wallet
  */
@@ -184,7 +183,6 @@ interface StartView {
   effectiveFundingUtxo(): TxnOutput | null;
   fundingAssetNotice(): boolean;
   noticeAssetRows(): FundingAssetRow[];
-  noticeOneAddress(): boolean;
   fundingExpertCause(): ExpertRequiredCause | null;
   fundingScanning(): boolean;
   bestFitUnpicked(): TxnOutput | null;
@@ -326,38 +324,6 @@ describe('the funding notice describes the coin that will be spent', () => {
     expect(component.fundingRecommendation().status).toBe('auto');
     expect(component.effectiveFundingUtxo()).toMatchObject({ txid: BIG.txid, vout: BIG.vout });
     expect(labels(component)).toEqual([BIG_INSCRIPTION]);
-  });
-
-  it('promises a separate ordinals address only to a wallet that has one', async () => {
-    stubNetwork(SEPARATE.payment, {
-      small: inscribedOutputFixture(SMALL_INSCRIPTION),
-      big: inscribedOutputFixture(BIG_INSCRIPTION),
-    });
-    const separate = startComponent(SEPARATE);
-    await settled(separate);
-    expect(separate.fundingAssetNotice()).toBe(true);
-    expect(separate.noticeOneAddress()).toBe(false);
-
-    // Same coins on a wallet that keeps everything on one address: the SDK
-    // blocks instead of noticing, and a pick turns it into a notice whose
-    // reassurance about a separate address would be false.
-    TestBed.resetTestingModule();
-    vi.unstubAllGlobals();
-    stubNetwork(ONE_ADDRESS.payment, {
-      small: inscribedOutputFixture(SMALL_INSCRIPTION),
-      big: inscribedOutputFixture(BIG_INSCRIPTION),
-    });
-    const oneAddress = startComponent(ONE_ADDRESS);
-    await settled(oneAddress);
-    expect(oneAddress.fundingExpertCause()).toBe('named-assets');
-
-    oneAddress.pickUtxo(BIG);
-    await vi.waitFor(() => {
-      TestBed.tick();
-      if (!oneAddress.fundingAssetNotice()) throw new Error('no notice yet');
-    }, { timeout: 5_000, interval: 25 });
-    expect(oneAddress.noticeOneAddress()).toBe(true);
-    expect(labels(oneAddress)).toEqual([BIG_INSCRIPTION]);
   });
 
   it('marks ord\'s best fit in the picker while the mint is blocked', async () => {

@@ -236,7 +236,6 @@ test('mint a cube via Alby: fill form → sign in the REAL Alby popup → broadc
     { label: 'mint-cta -> checkout drawer' },
   );
   console.log(`[alby-mint] mint-cta took ${drawerClick.clicks} click(s) to open the drawer`);
-  await openDetails(cubes, 'mint-advanced');
   await expect(cubes.locator('[data-testid="cube-fee-rate"]')).toBeVisible();
   await cubes.locator('[data-testid="cube-fee-rate"]').fill('5');
   await shot(cubes, '04-drawer-open');

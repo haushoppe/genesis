@@ -256,9 +256,6 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   await openDetails(cubes, 'configurator-advanced');
   await fillCubeSides(cubes, CUBE_SIDE_IDS);
   await openMintCheckout(cubes);
-  // Fee-rate + tier presets + UTXO breakdown live behind the drawer's
-  // "Advanced" <details>.
-  await openDetails(cubes, 'mint-advanced');
   await expect(cubes.locator('[data-testid="cube-fee-rate"]')).toBeVisible();
   await cubes.locator('[data-testid="cube-fee-rate"]').fill('5');
   await shot(cubes, '04b-drawer-reopened-after-reload');
@@ -303,7 +300,6 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
     await fillCubeSides(cubes, CUBE_SIDE_IDS);
     await openMintCheckout(cubes);
     await expect(cubes.locator('[data-testid="wallet-connected"]')).toBeVisible();
-    await openDetails(cubes, 'mint-advanced');
     await expect(cubes.locator('[data-testid="cube-fee-rate"]')).toBeVisible();
     await cubes.locator('[data-testid="cube-fee-rate"]').fill('5');
   }
@@ -322,6 +318,8 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   await expect(cubes.locator('[data-testid="fee-tier-hour"]')).toContainText(/Hour \d+/);
   await expect(cubes.locator('[data-testid="fee-tier-half"]')).toContainText(/Half \d+/);
   await expect(cubes.locator('[data-testid="fee-tier-fast"]')).toContainText(/Fast \d+/);
+  // The breakdown sits behind "Details", which exists once a coin is resolved.
+  await openDetails(cubes, 'mint-advanced');
   // The funding outpoint shortened in the middle, the full outpoint in title.
   const source = cubes.locator('[data-testid="mint-found-funds-source"]');
   await expect(source).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);

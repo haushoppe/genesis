@@ -55,7 +55,6 @@ import { cubeListQueryParams, CubeSort, toCubePage, toCubeSort } from '../servic
 import { CubeSuggestionService } from '../services/cubes-data/cube-suggestion.service';
 import { allSidesFilled, pickSides, SIDE_KEYS, SideValues, suggestionMayReplace } from './suggestion-replaces';
 import { assetDetailRows, FundingAssetRow, fundingAssetRows } from './funding-asset-rows';
-import { bucketLabel } from './funding-bucket-label';
 import { FundingDroppedSelection } from './funding-dropped-selection';
 import { FundingExpertRequired } from './funding-expert-required';
 import { RuneEtchingService } from './rune-etching.service';
@@ -609,7 +608,7 @@ export class StartComponent {
    */
   private readonly fundingPanel = computed<
     | { kind: 'ready' }
-    | { kind: 'notice'; assets: UtxoAssetDetail | undefined; oneAddress: boolean }
+    | { kind: 'notice'; assets: UtxoAssetDetail | undefined }
     | { kind: 'warning'; cause: ExpertRequiredCause }
     | { kind: 'insufficient' }
     | { kind: 'scanning' }
@@ -618,7 +617,7 @@ export class StartComponent {
     switch (status) {
       case 'ready': return { kind: 'ready' };
       case 'asset-notice':
-        return { kind: 'notice', assets: this.resolvedPickAssets(), oneAddress: this.oneAddressWallet() };
+        return { kind: 'notice', assets: this.resolvedPickAssets() };
       // The SDK always names a recommended coin here, so the cause is always
       // set; a null would mean the content is unknown, the reading that
       // promises the least.
@@ -642,12 +641,6 @@ export class StartComponent {
    * coin: a notice that cannot say what is on the coin informs nobody.
    */
   protected readonly fundingAssetNotice = computed(() => this.fundingPanel().kind === 'notice');
-
-  /** True when the notice describes a wallet whose ordinals share the spending address. */
-  protected readonly noticeOneAddress = computed(() => {
-    const panel = this.fundingPanel();
-    return panel.kind === 'notice' && panel.oneAddress;
-  });
 
   /** What that coin carries, as display rows. */
   protected readonly noticeAssetRows = computed<FundingAssetRow[]>(() => {
@@ -702,16 +695,6 @@ export class StartComponent {
     this.effectiveFundingUtxo() !== null,
   );
 
-  /**
-   * True when the wallet has UTXOs but none large enough at the
-   * current fee rate. Used by the template to auto-open the Advanced
-   * <details> that owns the fee-rate control the alert points at.
-   */
-  protected readonly hasInsufficientFunds = computed(() =>
-    this.viableRows().length === 0 &&
-    this.mintState() === 'ready' &&
-    this.simulations().length > 0,
-  );
 
   // ---------- Checkout state ----------
 
@@ -1422,6 +1405,49 @@ export class StartComponent {
       });
   }
 
+  /**
+   * Whether the coin list is open by the reader's hand. It also opens by
+   * itself while the mint is blocked until a coin is picked (template), which
+   * this flag does not track.
+   */
+  protected readonly coinListOpen = signal(false);
+
+  /** "Change" in Details and the notice's action: open the list and show it. */
+  openCoinList() {
+    this.coinListOpen.set(true);
+    queueMicrotask(() =>
+      document.querySelector('[data-testid="mint-expert-details"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }
+
+  /** Keeps the flag in step when the reader opens or closes the list by its summary. */
+  onCoinListToggle(event: Event) {
+    this.coinListOpen.set((event.target as HTMLDetailsElement).open);
+  }
+
+  /** The card whose radio is checked: the coin this mint spends, picked or recommended. */
+  protected isPicked(row: PickerRow): boolean {
+    const eff = this.effectiveFundingUtxo();
+    return !!eff && eff.txid === row.utxo.txid && eff.vout === row.utxo.vout;
+  }
+
+  /**
+   * "Recommended" on the coin the SDK recommends (ord's best fit,
+   * `select_cardinal_utxo`), in place. Never on a blocked mint: there the
+   * recommendation is a coin the reader has to decide about, not advice.
+   */
+  protected isRecommended(row: PickerRow): boolean {
+    const rec = this.fundingRecommendation();
+    if (rec.status === 'expert-required' || !rec.recommended) return false;
+    return rec.recommended.txid === row.utxo.txid && rec.recommended.vout === row.utxo.vout;
+  }
+
+  /** "Try again" on a blocked mint whose covering coins could not be checked. */
+  retryFailedScans() {
+    for (const row of this.pickerRows()) {
+      if (row.bucket === 'failed') this.scanUtxo(row.utxo);
+    }
+  }
+
   /** Expert-mode manual funding pick from the picker. */
   pickUtxo(utxo: TxnOutput) {
     // A new pick answers what the re-confirmation asked for.
@@ -1442,11 +1468,6 @@ export class StartComponent {
     // recomputes right away rather than after the 150 ms form debounce.
     this.mintFormData.update((v) => ({ ...v, feeRate: rate }));
     this.orch.setFeeRate(rate);
-  }
-
-  /** The family's bucket label for a picker row (`funding-bucket-label.ts`). */
-  bucketLabel(bucket: UtxoScanBucket): string {
-    return bucketLabel(bucket);
   }
 
   /** What a flagged coin carries, as display rows (see `funding-asset-rows.ts`).

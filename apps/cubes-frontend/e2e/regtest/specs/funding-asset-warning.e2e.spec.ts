@@ -117,8 +117,10 @@ for (const asset of ASSETS) {
   // the address that pays. The page passes the SDK's cause through to the
   // warning, so a wrong or fixed cause shows the reader another reason.
   await expect(warning).toHaveAttribute('data-cause', 'named-assets');
-  await expect(warning).toContainText('this wallet keeps those on the same address as its spending money');
-  await expect(warning.locator('.badge')).toHaveText('⚠ asset found');
+  await expect(warning).toContainText('This wallet keeps them on the same address as its spending money');
+  // Its one action leads to the coin list, where each card names what its
+  // coin carries.
+  await expect(warning.getByRole('button', { name: 'Choose a coin' })).toBeVisible();
 
   // BLOCKED. The whole point: an asset-bearing coin is never spent by default.
   await expect(page.locator('[data-testid="mint-btn"]')).toBeDisabled();
@@ -192,11 +194,13 @@ for (const asset of ASSETS) {
 
   // The EXPERT state: the reader overrides the block by picking the coin the
   // guard refused. Asserted, not just photographed: after the explicit pick the
-  // CTA must become usable, or "Use anyway" is a button that does nothing.
+  // CTA must become usable, or picking the card is a choice that does nothing.
   if (asset === 'inscription') {
-    await page.locator('[data-testid="mint-expert-details"]').getByRole('button', { name: /use anyway/i }).first().click();
+    await page.locator('[data-testid="mint-expert-details"] label.coin-card')
+      .filter({ has: page.locator('.coin-card-asset') }).first()
+      .locator('input[type="radio"]').check();
     await expect(page.locator('[data-testid="mint-btn"]')).toBeEnabled();
-    await expect(page.locator('[data-testid="mint-checkout"]')).toContainText(/You picked this funding coin/i);
+    await expect(page.locator('[data-testid="mint-checkout"]')).toContainText(/You picked this coin/i);
     fs.mkdirSync(STATE_SHOTS, { recursive: true });
     await page.locator('[data-testid="mint-checkout"]').screenshot({
       path: path.resolve(STATE_SHOTS, 'funding-expert-picked.png'),
@@ -231,8 +235,8 @@ for (const asset of ASSETS) {
         return 'rgb(255,255,255)';
       };
       const out: Record<string, unknown> = {};
-      for (const [k, sel] of [['badge', '[data-testid="mint-expert-details"] .badge'],
-                              ['useAnyway', '[data-testid="mint-expert-details"] button']] as const) {
+      for (const [k, sel] of [['assetLine', '[data-testid="mint-expert-details"] .coin-card-asset'],
+                              ['chooseCoin', '[data-testid="mint-expert-required-choose"]']] as const) {
         const el = document.querySelector(sel);
         if (!el) { out[k] = 'ABSENT'; continue; }
         const cs = getComputedStyle(el);
@@ -247,9 +251,8 @@ for (const asset of ASSETS) {
     // WCAG AA: 4.5:1 for normal text. Asserted, not logged, because the
     // failure mode is a pairing rather than a value: every colour involved is
     // individually valid and only the combination fails, so it survives being
-    // looked at. Measured before the fix: the badge read 3.48:1 and "Use
-    // anyway" 2.94:1 on this panel's dark ground, and "Use anyway" is the one
-    // control that spends an asset-bearing coin.
+    // looked at. The asset line is the card's one signal that the coin
+    // carries something; the warning's action is the way to the cards.
     for (const [key, m] of Object.entries(contrast as Record<string, { text: string; fg: string; bg: string; ratio: number }>)) {
       expect(
         m.ratio,

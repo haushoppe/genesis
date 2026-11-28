@@ -186,9 +186,9 @@
     @if (connectedWallet(); as wallet) {
       <p class="mb-3 small text-muted" data-testid="wallet-connected">
         Paying from your wallet
-        (<code data-testid="mint-payment-address"
+        (<span class="font-monospace" data-testid="mint-payment-address"
                [attr.aria-label]="wallet.paymentAddress"
-               [title]="wallet.paymentAddress">{{ connectedAddressShort() }}</code>).
+               [title]="wallet.paymentAddress">{{ connectedAddressShort() }}</span>).
       </p>
 
       <!-- Loading / empty / insufficient states. -->
@@ -211,7 +211,7 @@
         } @else {
           <div class="alert alert-warning" data-testid="mint-insufficient-funds">
             Your wallet doesn't have enough BTC at
-            <strong>{{ mintFormData().feeRate }}</strong>&nbsp;sat/vB. Add more BTC or lower the fee rate in Advanced.
+            <strong>{{ mintFormData().feeRate }}</strong>&nbsp;sat/vB. Add more BTC or lower the fee rate above.
           </div>
         }
       }
@@ -231,274 +231,222 @@
         </div>
       }
 
-      <!-- Advanced: fee-rate control + fee breakdown + UTXO picker.
-           Auto-opened when the insufficient-funds alert fires so the
-           user can find the fee-rate the alert points at without
-           hunting for the disclosure. -->
-      <!-- Opens itself whenever there is something the reader MUST see before
-           clicking: not enough funds, a coin carrying assets we are about to
-           spend (notice), or a blocked mint (warning). A reason folded inside a
-           collapsed section is not a reason the reader was given, and for the
-           notice case enabled is not permission to bury it. -->
-      <details class="mb-3" data-testid="mint-advanced"
-               [attr.open]="hasInsufficientFunds() || fundingAssetNotice() || fundingExpertRequired() ? '' : null">
-        <summary class="text-muted small" style="cursor: pointer">
-          <i class="bi bi-sliders me-1"></i>
-          Advanced: fee rate + UTXO
-        </summary>
-
-        <div class="mt-3">
-          <p class="fw-bold small mb-2">Fee rate</p>
-          <div class="input-group mb-3">
-            <!-- min-width: Bootstrap gives an input-group's control min-width 0, so
-                 on a phone the four tier buttons squeezed it to nothing and the
-                 typed rate was invisible. With a floor the buttons wrap instead. -->
-            <input id="feeRate" data-testid="cube-fee-rate" type="number" step="any" class="form-control" style="min-width: 5rem" [formField]="mintForm.feeRate" />
-            <span class="input-group-text">sat/vB</span>
-            @if (recommendedFees(); as fees) {
-              @for (tier of feeTiers; track tier.testId) {
-                <button type="button" class="btn btn-outline-secondary text-nowrap"
-                        [attr.data-testid]="tier.testId"
-                        [title]="tier.title"
-                        (click)="setFeePreset(fees[tier.key])">{{ tier.label }} {{ fees[tier.key] }}</button>
-              }
+      <!-- Fee rate: the family selector (FORM-CONCEPT "Fee rate"). The
+           mempool's recommended rates as one clickable bar, and one field for
+           a custom rate. A click on the bar fills the field. -->
+      <div class="mb-3" data-testid="mint-fee">
+        <label for="feeRate" class="form-label small mb-1">Fee rate</label>
+        @if (recommendedFees(); as fees) {
+          <div class="fee-bar mb-2" role="group" aria-label="Recommended fee rates">
+            @for (tier of feeTiers; track tier.testId) {
+              <button type="button" class="fee-bar-segment"
+                      [attr.data-testid]="tier.testId"
+                      [title]="tier.title"
+                      [class.active]="mintFormData().feeRate === fees[tier.key]"
+                      [attr.aria-pressed]="mintFormData().feeRate === fees[tier.key]"
+                      (click)="setFeePreset(fees[tier.key])">
+                <span class="fee-bar-label">{{ tier.label }}</span> <strong>{{ fees[tier.key] }}</strong>
+              </button>
             }
           </div>
-
-          <!-- The SDK refused the click because the picked coin is gone or no
-               longer covers, and nothing was signed. First in the panel, for
-               the same reason the dropped-selection note is above the
-               breakdown: the reader has to learn that their coin is not the one
-               being spent before they read a cost built from another one. The
-               notice and the warning below now describe whatever coin would be
-               spent instead, which is what the next click confirms. -->
-          @if (fundingReconfirm(); as reason) {
-            <div class="alert alert-warning py-2 px-3 small" role="alert" data-testid="mint-funding-reconfirm">
-              {{ reason }} Nothing was sent and nothing was signed. What is
-              listed below is what would be spent now; press Mint again to
-              confirm it, or pick another coin.
-            </div>
-          }
-
-          <!-- Above the breakdown, outside it: when the SDK resolves no coin
-               (expert-required, nothing covers) there is no breakdown, and the
-               reader still has to learn that the coin they chose is not used. -->
-          @if (droppedSelection(); as dropped) {
-            <app-funding-dropped-selection [dropped]="dropped" [replacement]="effectiveFundingUtxo()" />
-          }
-
-          @if (effectiveFundingUtxo(); as sel) {
-            <div class="p-3 border rounded mb-3 bg-body">
-              <p class="fw-bold small mb-2">Breakdown</p>
-              <div class="d-flex justify-content-between">
-                <span class="text-muted small">Source</span>
-                <code class="small text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</code>
-              </div>
-              <div class="d-flex justify-content-between">
-                <span class="text-muted small">Available</span>
-                <span data-testid="mint-found-funds-available">{{ sel.value | number }} sat</span>
-              </div>
-              @if (selectedRow(); as selRow) {
-                <div class="d-flex justify-content-between">
-                  <span class="text-muted small text-nowrap me-2">Miner fee</span>
-                  <span class="text-end" data-testid="mint-found-funds-miner-fee">commit {{ selRow.simulation.commitFeeSats }} + reveal {{ selRow.simulation.revealFeeSats }} = <strong>{{ selRow.simulation.totalFeeSats }}</strong> sat</span>
-                </div>
-                <!-- The dust-cliff band: this coin CAN fund, and its leftover was
-                     too small to pay its own way as a change output, so it went
-                     to the miner instead. Only the COMMIT can do this; the
-                     reveal's fee is reserved inside the commit output, so there
-                     is no second fold to report. Worth saying because it is the
-                     one number here a reader can act on: another coin avoids it. -->
-                @if (feeReading(selRow) === 'overpay') {
-                  <div class="d-flex justify-content-between">
-                    <span class="text-muted small">Over-pay</span>
-                    <span class="small text-warning-emphasis" data-testid="mint-found-funds-dust-fold">
-                      +{{ selRow.simulation.commitAbsorbedSubDustSats | number }} sat: this coin's change was too small to keep, so it went to the miner
-                    </span>
-                  </div>
-                }
-              }
-              @if (pickHonoured()) {
-                <p class="mb-0 mt-2 text-muted small" data-testid="mint-picked-note">✓ You picked this funding coin.</p>
-              } @else if (fundingAssetNotice()) {
-                <!-- The clean-pick sentence would contradict the notice directly
-                     below it, which names what this very coin carries. Saying
-                     both is worse than saying neither: a reader who believes the
-                     reassurance stops reading the notice. -->
-                <p class="mb-0 mt-2 text-muted small" data-testid="mint-auto-pick-asset-note">
-                  ⚠ No content-clean coin covers this mint, so the coin below was picked and its contents are listed.
-                </p>
-              } @else {
-                <p class="mb-0 mt-2 text-muted small">✓ Best content-clean UTXO auto-picked. Larger coins are content-checked too, so a coin carrying an inscription, rune, cat or rare sat is never auto-spent.</p>
-              }
-            </div>
-          }
-
-          <!-- NOTICE, not a warning: the coin that will be spent carries named
-               assets and the mint PROCEEDS. Placed above the confirm button on
-               purpose, because enabled is not permission to bury it: the reader
-               has to be able to see what the coin carries without scrolling to
-               find it. Every sentence here describes the RESOLVED coin, so an
-               explicit pick is named rather than the coin we would have chosen. -->
-          @if (fundingAssetNotice()) {
-            <div class="alert alert-info py-2 px-3 small" role="alert" data-testid="mint-asset-notice">
-              <strong>Heads up:</strong>
-              @if (pickHonoured()) {
-                the coin you picked funds this mint, and it carries:
-              } @else {
-                no coin of yours is verified clear of ordinal-bound
-                assets, so this mint will be funded by a coin that carries:
-              }
-              <ul class="mb-1 mt-1 ps-3" data-testid="mint-asset-notice-list">
-                @for (row of noticeAssetRows(); track row.title ?? row.label) {
-                  <li>
-                    @if (row.href) {
-                      <a [href]="row.href" target="_blank" rel="noopener" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</a>
-                    } @else {
-                      <span data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</span>
-                    }
-                  </li>
-                }
-              </ul>
-              <!-- Where an asset goes depends on its offset in the coin: the
-                   sat at offset 0 rides the commit into the reveal output, the
-                   new cube, others land in change or in the fee. One sentence
-                   for all three, the family wording. -->
-              <!-- The trailing space sits inside the span: Angular drops the
-                   whitespace-only text between this span and the @if below,
-                   which ran "miners." into the next sentence. -->
-              <span data-testid="mint-asset-notice-destination">Spending it means those assets leave the coin:
-              depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners. </span>
-              <!-- The reassurance holds only where the ordinals live on another
-                   address. On a one-address wallet it would be false, and a
-                   reader who believes it stops reading the list above. -->
-              @if (noticeOneAddress()) {
-                <span data-testid="mint-asset-notice-one-address">This wallet keeps your ordinals on the same
-                address as your spending money, so read that list before you continue.</span>
-              } @else {
-                <span data-testid="mint-asset-notice-separate-address">Your ordinals address is separate, so nothing
-                there is at risk.</span>
-              }
-              Pick a different coin below if you would rather not.
-            </div>
-          }
-
-          <!-- Worded by the SDK's cause: named assets on a one-address wallet,
-               assets the scan could not name, or content the scan could not
-               check. Each points at the badge the reader finds in the picker. -->
-          @if (fundingExpertCause(); as cause) {
-            <app-funding-expert-required [cause]="cause" />
-          }
-
-          @if (viableRows().length > 0) {
-            <details class="mb-0" data-testid="mint-expert-details" [attr.open]="fundingExpertRequired() ? '' : null">
-              <summary class="text-muted small" style="cursor: pointer">Choose a different funding source</summary>
-              <div class="mt-2">
-                @for (row of pickerRows(); track row.utxo.txid + ':' + row.utxo.vout; let idx = $index) {
-                  <div class="p-2 border-bottom"
-                       [class.opacity-50]="row.simulation === null"
-                       [attr.data-testid]="'mint-expert-row-' + idx">
-                    <div class="d-flex justify-content-between align-items-center">
-                      <div class="me-3">
-                      <code class="small text-nowrap" [attr.data-testid]="'mint-expert-outpoint-' + idx" [title]="row.utxo.txid + ':' + row.utxo.vout">{{ row.utxo.txid | shortId }}:{{ row.utxo.vout }}</code>
-                      · {{ row.utxo.value | number }} sat
-                      @if (row.simulation) {
-                        · fee <strong data-testid="mint-row-fee">{{ rowFeeLabel(row) }}</strong>
-                        @if (feeReading(row) === 'overpay') {
-                          <span class="badge ms-2 bg-warning-subtle text-warning-emphasis"
-                                data-testid="mint-row-overpay"
-                                [title]="'This coin leaves change too small to keep, so ' + row.simulation.commitAbsorbedSubDustSats + ' sat goes to the miner. A larger coin avoids it.'">
-                            over-pays {{ row.simulation.commitAbsorbedSubDustSats | number }} sat
-                          </span>
-                        }
-                      } @else {
-                        <!-- Names the RATE as the variable, so a reader who lowers
-                             it can predict this row becoming pickable. A dash
-                             would read as free, and hiding the row entirely, which
-                             is what this picker used to do, reads as the coin not
-                             existing at all. -->
-                        · <span class="text-warning-emphasis" data-testid="mint-row-unavailable">can't fund at this fee rate</span>
-                      }
-                      <!-- Subtle fill + emphasis text, not a saturated fill with
-                           near-white text. Measured on this panel's own dark
-                           ground: bg-danger with the inherited body colour gave
-                           3.48:1, under the 4.5:1 a badge needs as normal text.
-                           Every colour was individually valid; only the pairing
-                           failed, which is why it survived being looked at. -->
-                      <span class="badge ms-2"
-                            [class.bg-success-subtle]="row.bucket === 'clean'"
-                            [class.text-success-emphasis]="row.bucket === 'clean'"
-                            [class.bg-danger-subtle]="row.bucket === 'assets'"
-                            [class.text-danger-emphasis]="row.bucket === 'assets'"
-                            [class.bg-secondary-subtle]="row.bucket === 'unscanned' || row.bucket === 'scanning'"
-                            [class.text-secondary-emphasis]="row.bucket === 'unscanned' || row.bucket === 'scanning'"
-                            [class.bg-warning-subtle]="row.bucket === 'failed'"
-                            [class.text-warning-emphasis]="row.bucket === 'failed'">
-                        {{ bucketLabel(row.bucket) }}
-                      </span>
-                      @if (effectiveFundingUtxo()?.txid === row.utxo.txid && effectiveFundingUtxo()?.vout === row.utxo.vout) {
-                        <span class="badge bg-secondary ms-2">{{ pickHonoured() ? 'Selected' : 'Auto-picked' }}</span>
-                      } @else if (bestFitUnpicked()?.txid === row.utxo.txid && bestFitUnpicked()?.vout === row.utxo.vout) {
-                        <!-- Blocked mints resolve no coin, so without this the
-                             reader is told to choose with nothing to go on. The
-                             label says it is NOT picked, because the same badge
-                             in the Selected slot would read as the coin that
-                             gets spent. Subtle fill + emphasis text: the pairing
-                             already measured on this panel's ground. -->
-                        <span class="badge bg-secondary-subtle text-secondary-emphasis ms-2"
-                              data-testid="mint-row-best-fit"
-                              title="The smallest coin that covers this mint, which is the choice ord itself would make for the amount. Nothing is picked for you here: see the reason above.">
-                          best fit, not picked
-                        </span>
-                      }
-                    </div>
-                    <div class="text-nowrap">
-                      @if (row.bucket === 'unscanned' || row.bucket === 'failed') {
-                        <button type="button" class="btn btn-sm btn-outline-secondary me-2 text-nowrap" (click)="scanUtxo(row.utxo)">
-                          {{ row.bucket === 'failed' ? 'Retry scan' : 'Scan' }}
-                        </button>
-                      }
-                      <!-- Filled, not outlined. Outline-danger paints its label
-                           in #dc3545 on this panel's #2b3035 ground: measured
-                           2.94:1, under the 3:1 a control needs, and this is the
-                           one control that spends an asset-bearing coin. -->
-                      <button type="button" class="btn btn-sm text-nowrap"
-                              [attr.data-testid]="'mint-expert-pick-' + idx"
-                              [class.btn-outline-primary]="row.bucket !== 'assets'"
-                              [class.btn-danger]="row.bucket === 'assets'"
-                              [disabled]="row.simulation === null"
-                              (click)="pickUtxo(row.utxo)">
-                        {{ row.bucket === 'assets' ? 'Use anyway' : 'Use this UTXO' }}
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- What a flagged coin carries, by name rather than by count:
-                       "3 inscriptions" cannot tell anyone whether they are about
-                       to burn something they care about. -->
-                  @if (assetRows(row); as assets) {
-                    @if (assets.length) {
-                      <div class="small mt-1" [attr.data-testid]="'mint-expert-assets-' + idx">
-                        <span class="text-muted">Assets on this UTXO:</span>
-                        @for (asset of assets; track asset.kind + (asset.title ?? asset.label)) {
-                          <span class="ms-2 d-inline-block">
-                            @if (asset.href; as href) {
-                              <a [href]="href" target="_blank" rel="noopener" class="font-monospace" [attr.title]="asset.title ?? null">{{ asset.label }}</a>
-                            } @else {
-                              <span class="font-monospace" [attr.title]="asset.title ?? null">{{ asset.label }}</span>
-                            }
-                          </span>
-                        }
-                      </div>
-                    }
-                    }
-                  </div>
-                }
-              </div>
-            </details>
-          }
+        }
+        <div class="input-group input-group-lg">
+          <input id="feeRate" data-testid="cube-fee-rate" type="number" step="any" class="form-control" [formField]="mintForm.feeRate" />
+          <span class="input-group-text">sat/vB</span>
         </div>
-      </details>
+      </div>
+
+      <!-- Details: the breakdown and the coin it is paid from, on request.
+           Opens by itself when the SDK refused a click or replaced the
+           reader's pick: those say which coin is NOT being spent, and a reason
+           folded away is not a reason the reader was given. -->
+      @if (effectiveFundingUtxo() || fundingReconfirm() || droppedSelection()) {
+        <details class="mb-3" data-testid="mint-advanced"
+                 [attr.open]="fundingReconfirm() || droppedSelection() ? '' : null">
+          <summary class="text-muted small" style="cursor: pointer">Details</summary>
+          <div class="mt-2">
+            <!-- The SDK refused the click because the picked coin is gone or no
+                 longer covers, and nothing was signed. First, because the
+                 reader has to learn that their coin is not the one being spent
+                 before they read a cost built from another one. -->
+            @if (fundingReconfirm(); as reason) {
+              <div class="alert alert-warning py-2 px-3 small" role="alert" data-testid="mint-funding-reconfirm">
+                {{ reason }} Nothing was sent and nothing was signed. What is
+                listed below is what would be spent now; press Mint again to
+                confirm it, or pick another coin.
+              </div>
+            }
+
+            <!-- Above the breakdown: when the SDK resolves no coin there is no
+                 breakdown, and the reader still has to learn that the coin they
+                 chose is not used. -->
+            @if (droppedSelection(); as dropped) {
+              <app-funding-dropped-selection [dropped]="dropped" [replacement]="effectiveFundingUtxo()" />
+            }
+
+            @if (effectiveFundingUtxo(); as sel) {
+              <div class="small">
+                <div class="d-flex justify-content-between gap-2">
+                  <span class="text-muted">Paid from</span>
+                  <span class="text-nowrap">
+                    <span class="font-monospace" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
+                  </span>
+                </div>
+                <div class="d-flex justify-content-between gap-2">
+                  <span class="text-muted">Available</span>
+                  <span data-testid="mint-found-funds-available">{{ sel.value | number }} sat</span>
+                </div>
+                @if (selectedRow(); as selRow) {
+                  <div class="d-flex justify-content-between gap-2">
+                    <span class="text-muted text-nowrap">Network fee</span>
+                    <span class="text-end" data-testid="mint-found-funds-miner-fee">commit {{ selRow.simulation.commitFeeSats }} + reveal {{ selRow.simulation.revealFeeSats }} = <strong>{{ selRow.simulation.totalFeeSats }}</strong> sat</span>
+                  </div>
+                  <!-- The dust-cliff band: this coin's leftover was too small to
+                       pay its own way as a change output, so it went to the
+                       miner. Only the COMMIT can do this; the reveal's fee is
+                       reserved inside the commit output. The one number here a
+                       reader can act on: another coin avoids it. -->
+                  @if (feeReading(selRow) === 'overpay') {
+                    <div class="d-flex justify-content-between gap-2">
+                      <span class="text-muted">Over-pay</span>
+                      <span class="text-muted text-end" data-testid="mint-found-funds-dust-fold">
+                        +{{ selRow.simulation.commitAbsorbedSubDustSats | number }} sat: this coin's change was too small to keep, so it went to the miner
+                      </span>
+                    </div>
+                  }
+                }
+                @if (pickHonoured()) {
+                  <p class="mb-0 mt-1 text-muted" data-testid="mint-picked-note">You picked this coin.</p>
+                } @else if (!fundingAssetNotice()) {
+                  <!-- Nothing to say about the coin when the notice below names
+                       what it carries: a second sentence about the same coin
+                       is a second notice. -->
+                  <p class="mb-0 mt-1 text-muted">The recommended coin. It carries no inscription, rune, cat or rare sat.</p>
+                }
+              </div>
+            }
+          </div>
+        </details>
+      }
+
+      <!-- The coin list (FORM-CONCEPT "The coin list"): one card per coin in
+           the SDK's order. Opens itself when the mint is blocked until the
+           reader picks, and from "Change" or the notice's action otherwise.
+           What a coin carries is its one signal, in the attention colour;
+           everything else is muted text. -->
+      @if (pickerRows().length > 0) {
+        <details class="mb-3" data-testid="mint-expert-details"
+                 [attr.open]="coinListOpen() || fundingExpertRequired() ? '' : null"
+                 (toggle)="onCoinListToggle($event)">
+          <summary class="text-muted small" style="cursor: pointer">
+            {{ effectiveFundingUtxo() ? 'Choose another coin' : 'Choose a coin' }}
+          </summary>
+          <div class="mt-2 d-grid gap-2" role="radiogroup" aria-label="Coins in your wallet">
+            @for (row of pickerRows(); track row.utxo.txid + ':' + row.utxo.vout; let idx = $index) {
+              <label class="coin-card"
+                     [class.coin-card-off]="row.simulation === null"
+                     [attr.data-testid]="'mint-expert-row-' + idx">
+                <input type="radio" class="form-check-input mt-1" name="fundingCoin"
+                       [attr.data-testid]="'mint-expert-pick-' + idx"
+                       [attr.aria-label]="(row.utxo.value | number) + ' sat'"
+                       [checked]="isPicked(row)"
+                       [disabled]="row.simulation === null"
+                       (change)="pickUtxo(row.utxo)" />
+                <span class="coin-card-body">
+                  <span class="d-flex justify-content-between gap-2">
+                    <span>{{ row.utxo.value | number }} sat</span>
+                    @if (isRecommended(row)) {
+                      <span class="text-muted small" data-testid="mint-row-recommended">Recommended</span>
+                    } @else if (bestFitUnpicked()?.txid === row.utxo.txid && bestFitUnpicked()?.vout === row.utxo.vout) {
+                      <!-- A blocked mint picks nothing, so without this the
+                           reader chooses with nothing to go on. Said as NOT
+                           picked, because "Recommended" here would read as
+                           advice to spend what the block is about. -->
+                      <span class="text-muted small" data-testid="mint-row-best-fit"
+                            title="The smallest coin that covers this mint, which is the choice ord itself would make for the amount. Nothing is picked for you here: see the reason below.">Best fit, not picked</span>
+                    }
+                  </span>
+                  @if (row.simulation) {
+                    <span class="d-block text-muted small">Fee <span data-testid="mint-row-fee">{{ rowFeeLabel(row) }}</span></span>
+                    @if (feeReading(row) === 'overpay') {
+                      <span class="d-block text-muted small"
+                            data-testid="mint-row-overpay"
+                            [title]="'This coin leaves change too small to keep, so ' + row.simulation.commitAbsorbedSubDustSats + ' sat goes to the miner. A larger coin avoids it.'">
+                        over-pays {{ row.simulation.commitAbsorbedSubDustSats | number }} sat
+                      </span>
+                    }
+                  } @else {
+                    <!-- Names the RATE as the variable, so a reader who lowers it
+                         can predict this coin becoming pickable. -->
+                    <span class="d-block text-muted small" data-testid="mint-row-unavailable">Too small at {{ mintFormData().feeRate }} sat/vB</span>
+                  }
+                  <span class="d-block small" [attr.data-testid]="'mint-expert-assets-' + idx">
+                    @switch (row.bucket) {
+                      @case ('assets') {
+                        @for (asset of assetRows(row); track asset.kind + (asset.title ?? asset.label); let last = $last) {
+                          @if (asset.href; as href) {
+                            <a [href]="href" target="_blank" rel="noopener" class="coin-card-asset font-monospace" [attr.title]="asset.title ?? null">{{ asset.label }}</a>
+                          } @else {
+                            <span class="coin-card-asset font-monospace" [attr.title]="asset.title ?? null">{{ asset.label }}</span>
+                          }
+                          @if (!last) { <span class="text-muted"> · </span> }
+                        } @empty {
+                          <span class="coin-card-asset">Carries assets the scan could not name</span>
+                        }
+                      }
+                      @case ('clean') { <span class="text-muted">Plain bitcoin</span> }
+                      @case ('scanning') { <span class="text-muted">Checking what it carries…</span> }
+                      @case ('failed') {
+                        <span class="text-muted">Could not be checked</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" (click)="scanUtxo(row.utxo); $event.preventDefault()">Retry scan</button>
+                      }
+                      @default {
+                        <span class="text-muted">Not checked yet</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" (click)="scanUtxo(row.utxo); $event.preventDefault()">Scan</button>
+                      }
+                    }
+                  </span>
+                </span>
+              </label>
+            }
+          </div>
+        </details>
+      }
+
+      <!-- The one box (FORM-CONCEPT "The funding states"), directly above the
+           button: the coin being spent carries named assets and the mint
+           PROCEEDS. Enabled is not permission to bury it. Every line describes
+           the RESOLVED coin, so an explicit pick is named rather than the coin
+           we would have chosen. -->
+      @if (fundingAssetNotice()) {
+        <div class="alert alert-warning py-2 px-3 small" role="alert" data-testid="mint-asset-notice">
+          <strong class="d-block">This payment uses a coin that carries assets</strong>
+          <ul class="list-unstyled mb-1 mt-1" data-testid="mint-asset-notice-list">
+            @for (row of noticeAssetRows(); track row.title ?? row.label) {
+              <li>
+                @if (row.href) {
+                  <a [href]="row.href" target="_blank" rel="noopener" class="font-monospace" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</a>
+                } @else {
+                  <span class="font-monospace" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</span>
+                }
+              </li>
+            }
+          </ul>
+          <!-- Where an asset goes depends on its offset in the coin: the sat
+               at offset 0 rides the commit into the reveal output, the new
+               cube, others land in change or in the fee. The family wording. -->
+          <p class="mb-1" data-testid="mint-asset-notice-destination">They leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.</p>
+          <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-asset-notice-choose" (click)="openCoinList()">Choose another coin</button>
+        </div>
+      }
+
+      <!-- Worded by the SDK's cause: named assets on a one-address wallet,
+           assets the scan could not name, or content the scan could not check.
+           The same single box, directly above the disabled button. -->
+      @if (fundingExpertCause(); as cause) {
+        <app-funding-expert-required [cause]="cause" (chooseCoin)="openCoinList()" (retryScan)="retryFailedScans()" />
+      }
 
       @if (mintState() === 'error' && mintError()) {
         <div class="alert alert-danger" role="alert" data-testid="mint-error">

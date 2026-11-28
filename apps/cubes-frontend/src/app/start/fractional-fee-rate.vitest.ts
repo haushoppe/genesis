@@ -129,6 +129,9 @@ interface StartView {
   totalVsize(): number | null;
   totalSpendLabel(): string;
   totalSpendSats(): number | null;
+  count(n: number): string;
+  mintUserMessage(): string | null;
+  mintState(): string;
   revealVerdict(): { revealWeight: number; limit: number; tooHeavy: boolean } | null;
   weightShare(verdict: { revealWeight: number; limit: number }): number;
   money(sats: number): string;
@@ -366,5 +369,63 @@ describe('the parts of the price add up to the coin, from the SDK preview', () =
 
     expect(component.weightShare({ revealWeight: 100_000, limit: 400_000 })).toBe(25);
     expect(component.weightShare({ revealWeight: 500_000, limit: 400_000 })).toBe(100);
+  });
+});
+
+describe('every number in the checkout is grouped the same way', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('a count in Details uses the separator of the cost line', async () => {
+    stubNetwork();
+    const { component } = startComponent(10);
+    await mintReady(component);
+    const total = component.totalSpendSats() ?? 0;
+    expect(total).toBeGreaterThan(999);
+    // The cost line's sat figure is exactly what count() writes for it, so a
+    // size, a weight or a coin value in Details reads with the same grouping.
+    expect(component.totalSpendLabel().startsWith(`${component.count(total)} sat`)).toBe(true);
+    // The separator the cost line groups with, applied to the relay limit.
+    const group = component.totalSpendLabel().match(/^\d{1,3}(\D)\d{3}/)?.[1];
+    expect(group).toBeDefined();
+    expect(component.count(400_000)).toBe(`400${group}000`);
+  });
+});
+
+describe('a failed coin read is reported as a read, not as a send', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('electrs answering 503 on the UTXO list says the coins could not be loaded', async () => {
+    stubNetwork();
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith(`/api/address/${IDENTITY.payment}/utxo`)) return new Response('Service Unavailable', { status: 503 });
+      return answer(input, init);
+    }));
+    const { component } = startComponent(10);
+    await vi.waitFor(() => {
+      TestBed.tick();
+      if (component.mintState() !== 'error') throw new Error(`state is ${component.mintState()}`);
+    }, { timeout: 4_000, interval: 25 });
+
+    expect(component.mintUserMessage()).toMatch(/^Failed to load UTXOs: /);
+    expect(component.mintUserMessage()).not.toMatch(/not (been )?sent|was not broadcast/i);
   });
 });

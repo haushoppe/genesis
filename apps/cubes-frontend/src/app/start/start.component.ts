@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, input, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { form, max, min, pattern, required, schema, FormField } from '@angular/forms/signals';
@@ -30,6 +30,7 @@ import {
   ExpertRequiredCause,
   expertRequiredCause,
   classifyCandidateFee,
+  formatSats,
   formatSatsWithUsd,
   getAddressNetwork,
   getDummyKeypair,
@@ -206,7 +207,6 @@ function scanForUtxo(
     NgbPagination,
     RouterLink,
     FormField,
-    DecimalPipe,
     DatePipe,
     SlicePipe,
     ShortIdPipe,
@@ -835,6 +835,15 @@ export class StartComponent {
    * transactions the build signs.
    */
   protected readonly totalVsize = computed<number | null>(() => this.selectedRow()?.simulation.combinedVsize ?? null);
+
+  /**
+   * A count in the checkout (sats without fiat, vbytes, weight units) grouped
+   * the way the money shape groups sats (`formatSats`), so every number in the
+   * checkout carries the same thousands separator.
+   */
+  protected count(n: number): string {
+    return formatSats(n);
+  }
 
   /** A Details amount in the family money shape: sats, and fiat when a live rate is known. */
   protected money(sats: number): string {

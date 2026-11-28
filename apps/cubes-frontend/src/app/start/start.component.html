@@ -230,7 +230,7 @@
             <span class="text-end">
               <strong data-testid="mint-total-cost">{{ totalSpendLabel() }}</strong>
               @if (totalVsize(); as vsize) {
-                <span class="text-muted text-nowrap" data-testid="mint-total-vsize"> · {{ vsize | number }} vB</span>
+                <span class="text-muted text-nowrap" data-testid="mint-total-vsize"> · {{ count(vsize) }} vB</span>
               }
             </span>
           </div>
@@ -305,7 +305,7 @@
                        inline pieces held nowrap ran past the card at phone width. -->
                   <span class="d-flex flex-wrap justify-content-end align-items-baseline column-gap-2" style="min-width: 0">
                     <span class="font-monospace text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
-                    <span class="text-nowrap" data-testid="mint-found-funds-available">{{ sel.value | number }} sat</span>
+                    <span class="text-nowrap" data-testid="mint-found-funds-available">{{ count(sel.value) }} sat</span>
                     <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
                   </span>
                 </div>
@@ -342,7 +342,7 @@
                       @if (preview.changeSats !== null) {
                         <span class="text-end" data-testid="mint-found-funds-change">{{ money(preview.changeSats) }}</span>
                       } @else {
-                        <span class="text-muted text-end" data-testid="mint-found-funds-dust-fold">none, {{ preview.absorbedSubDustSats | number }} sat was too small to keep and went to the miners</span>
+                        <span class="text-muted text-end" data-testid="mint-found-funds-dust-fold">none, {{ count(preview.absorbedSubDustSats) }} sat was too small to keep and went to the miners</span>
                       }
                     </div>
                     <!-- Part of what this cube costs, so the parts add up to the
@@ -357,7 +357,7 @@
                   }
                   <div class="d-flex justify-content-between gap-2">
                     <span class="text-muted">Size</span>
-                    <span class="text-end" data-testid="mint-found-funds-vsize">commit {{ selRow.simulation.commitVsize | number }} vB + reveal {{ selRow.simulation.revealVsize | number }} vB</span>
+                    <span class="text-end" data-testid="mint-found-funds-vsize">commit {{ count(selRow.simulation.commitVsize) }} vB + reveal {{ count(selRow.simulation.revealVsize) }} vB</span>
                   </div>
                 }
               </div>
@@ -370,7 +370,7 @@
               <div class="small mt-2" data-testid="mint-reveal-weight">
                 <div class="d-flex justify-content-between gap-2">
                   <span class="text-muted">Relay limit</span>
-                  <span class="text-end" [class.text-danger]="verdict.tooHeavy">{{ verdict.revealWeight | number }} of {{ verdict.limit | number }} weight units</span>
+                  <span class="text-end" [class.text-danger]="verdict.tooHeavy">{{ count(verdict.revealWeight) }} of {{ count(verdict.limit) }} weight units</span>
                 </div>
                 <div class="weight-bar" role="meter" aria-label="Reveal weight against the relay limit"
                      [attr.aria-valuenow]="verdict.revealWeight" aria-valuemin="0" [attr.aria-valuemax]="verdict.limit">
@@ -397,13 +397,13 @@
                      [attr.data-testid]="'mint-expert-row-' + idx">
                 <input type="radio" class="form-check-input mt-1" name="fundingCoin"
                        [attr.data-testid]="'mint-expert-pick-' + idx"
-                       [attr.aria-label]="(row.utxo.value | number) + ' sat'"
+                       [attr.aria-label]="count(row.utxo.value) + ' sat'"
                        [checked]="isPicked(row)"
                        [disabled]="row.simulation === null"
                        (change)="pickUtxo(row.utxo)" />
                 <span class="coin-card-body">
                   <span class="d-flex justify-content-between gap-2">
-                    <span>{{ row.utxo.value | number }} sat</span>
+                    <span>{{ count(row.utxo.value) }} sat</span>
                     @if (isRecommended(row)) {
                       <span class="text-muted small" data-testid="mint-row-recommended">Recommended</span>
                     } @else if (bestFitUnpicked()?.txid === row.utxo.txid && bestFitUnpicked()?.vout === row.utxo.vout) {
@@ -421,7 +421,7 @@
                       <span class="d-block text-muted small"
                             data-testid="mint-row-overpay"
                             [title]="'This coin leaves change too small to keep, so ' + row.simulation.commitAbsorbedSubDustSats + ' sat goes to the miner. A larger coin avoids it.'">
-                        over-pays {{ row.simulation.commitAbsorbedSubDustSats | number }} sat
+                        over-pays {{ count(row.simulation.commitAbsorbedSubDustSats) }} sat
                       </span>
                     }
                   } @else {

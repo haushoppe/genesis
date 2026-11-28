@@ -324,18 +324,20 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   const source = cubes.locator('[data-testid="mint-found-funds-source"]');
   await expect(source).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
   await expect(source).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
-  await expect(cubes.locator('[data-testid="mint-found-funds-available"]')).toContainText(/\d[\d,\s]*\s*sat/);
+  await expect(cubes.locator('[data-testid="mint-found-funds-available"]')).toHaveText(/^\d{1,3}( \d{3})* sat$/);
   // Each part of the price on its own line, in the family money shape.
   for (const part of ['commit-fee', 'reveal-fee', 'postage', 'change', 'tip']) {
     await expect(cubes.locator(`[data-testid="mint-found-funds-${part}"]`)).toHaveText(/^\d[\d\u202f\u00a0 ]* sat( \(~\$[\d.,]+\))?$/);
   }
+  // Every count in the checkout grouped like the money shape (a space every
+  // three digits), never a locale comma.
   // The size next to the price, and commit and reveal apart in Details, both
   // from the SDK's simulation (the unit spec pins the values; this pins that
   // the page renders them).
-  await expect(cubes.locator('[data-testid="mint-total-vsize"]')).toHaveText(/^\s*· [\d,]+ vB$/);
-  await expect(cubes.locator('[data-testid="mint-found-funds-vsize"]')).toHaveText(/^commit [\d,]+ vB \+ reveal [\d,]+ vB$/);
+  await expect(cubes.locator('[data-testid="mint-total-vsize"]')).toHaveText(/^\s*· \d{1,3}( \d{3})* vB$/);
+  await expect(cubes.locator('[data-testid="mint-found-funds-vsize"]')).toHaveText(/^commit \d{1,3}( \d{3})* vB \+ reveal \d{1,3}( \d{3})* vB$/);
   // The reveal against the relay limit, from the SDK's verdict.
-  await expect(cubes.locator('[data-testid="mint-reveal-weight"]')).toContainText(/[\d,]+ of 400,000 weight units/);
+  await expect(cubes.locator('[data-testid="mint-reveal-weight"]')).toContainText(/\d{1,3}( \d{3})* of 400 000 weight units/);
   // Connected with a clean coin: the checkout as it opens, then its summary.
   await stateShots(cubes, cubes.locator('[data-testid="mint-checkout"]'), 'checkout-clean');
   await stateShots(cubes, cubes.locator('[data-testid="mint-found-funds-source"]'), 'checkout-summary');

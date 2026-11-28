@@ -300,13 +300,13 @@
               <div class="small">
                 <div class="d-flex justify-content-between gap-2">
                   <span class="text-muted text-nowrap">Paid from</span>
-                  <!-- min-width 0: a flex item will not shrink below its
-                       content otherwise, and the coin, its value and Change
-                       ran past the card at phone width instead of wrapping. -->
-                  <span class="text-end" style="min-width: 0">
+                  <!-- The coin, its value and Change wrap as whole pieces: a flex
+                       item does not shrink below its content (min-width 0), and
+                       inline pieces held nowrap ran past the card at phone width. -->
+                  <span class="d-flex flex-wrap justify-content-end align-items-baseline column-gap-2" style="min-width: 0">
                     <span class="font-monospace text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
-                    <span class="text-nowrap" data-testid="mint-found-funds-available"> · {{ sel.value | number }} sat</span>
-                    <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
+                    <span class="text-nowrap" data-testid="mint-found-funds-available">{{ sel.value | number }} sat</span>
+                    <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
                   </span>
                 </div>
                 @if (pickHonoured()) {

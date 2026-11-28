@@ -38,7 +38,7 @@ export class PseudoRandom {
       c = (c + t) | 0;
       return (t >>> 0) / 4294967296;
     };
-  };
+  }
 
   /**
    * random number between 0 (inclusive) and 1 (exclusive)

@@ -235,8 +235,8 @@ for (const asset of ASSETS) {
       };
       const out: Record<string, unknown> = {};
       for (const [k, sel] of [['assetLine', '[data-testid="mint-expert-details"] .coin-card-asset'],
-                              // Measured after the pick, where the notice's action is the way back to the cards.
-                              ['chooseAnotherCoin', '[data-testid="mint-asset-notice-choose"]']] as const) {
+                              // Measured after the pick: the notice's title, in the box's amber.
+                              ['noticeTitle', '[data-testid="mint-asset-notice"] strong']] as const) {
         const el = document.querySelector(sel);
         if (!el) { out[k] = 'ABSENT'; continue; }
         const cs = getComputedStyle(el);
@@ -252,7 +252,7 @@ for (const asset of ASSETS) {
     // failure mode is a pairing rather than a value: every colour involved is
     // individually valid and only the combination fails, so it survives being
     // looked at. The asset line is the card's one signal that the coin
-    // carries something; the notice's action is the way back to the cards.
+    // carries something; the notice's title is the first thing the box says.
     for (const [key, m] of Object.entries(contrast as Record<string, { text: string; fg: string; bg: string; ratio: number }>)) {
       expect(
         m.ratio,

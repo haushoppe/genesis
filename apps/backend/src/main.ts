@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { AppModule } from './app/app.module';
 import { AllExceptionsFilter } from './all-exceptions.filter';
+import { corsOptions } from './cors-origins';
 
 const port = process.env.PORT || 2222; // see .env file
 
@@ -21,8 +22,8 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, openApiConfig);
   SwaggerModule.setup('open-api', app, document);
 
-  // https://docs.nestjs.com/security/cors
-  app.enableCors();
+  // Our own sites and local dev servers only, see cors-origins.ts.
+  app.enableCors(corsOptions);
   app.getHttpAdapter().getInstance().disable('x-powered-by');
 
   const { httpAdapter } = app.get(HttpAdapterHost);

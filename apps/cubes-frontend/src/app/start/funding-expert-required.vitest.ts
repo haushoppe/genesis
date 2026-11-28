@@ -84,9 +84,9 @@ import { StartComponent } from './start.component';
 /** The warning text per cause, whitespace collapsed as a reader sees it. */
 const EXPECTED_TEXT: Record<ExpertRequiredCause, string> = {
   'named-assets':
-    'Every coin that can pay this carries assets This wallet keeps them on the same address as its spending money, so no coin is picked for you. Whichever you choose, they leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners. Choose a coin',
+    'Every coin that can pay this carries assets This wallet keeps them on the same address as its spending money, so no coin is picked for you. Whichever you choose, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners. Choose a coin',
   'unnamed-assets':
-    'Every coin that can pay this carries assets the scan cannot name No coin is picked for you. Whichever you choose, they leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners. Choose a coin',
+    'Every coin that can pay this carries assets the scan cannot name No coin is picked for you. Whichever you choose, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners. Choose a coin',
   'unknown-content':
     'What the coins that can pay this carry could not be checked, so no coin is picked for you. Try again',
 };

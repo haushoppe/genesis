@@ -246,7 +246,7 @@ test('funding-notice: a separate-address wallet is told what the coin carries an
   // Where the assets go depends on their offset in the coin, so the notice
   // names all three destinations, never one of them as a fact.
   await expect(notice.locator('[data-testid="mint-asset-notice-destination"]')).toHaveText(
-    'They leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.',
+    'They leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.',
   );
   // Its one action leads to the coin list.
   await expect(notice.getByRole('button', { name: 'Choose another coin' })).toBeVisible();

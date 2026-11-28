@@ -28,12 +28,12 @@ import { ExpertRequiredCause } from 'ordpool-sdk';
       @switch (cause()) {
         @case ('named-assets') {
           <strong class="d-block">Every coin that can pay this carries assets</strong>
-          <p class="mb-1">This wallet keeps them on the same address as its spending money, so no coin is picked for you. Whichever you choose, they leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.</p>
+          <p class="mb-1">This wallet keeps them on the same address as its spending money, so no coin is picked for you. Whichever you choose, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
           <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-expert-required-choose" (click)="chooseCoin.emit()">Choose a coin</button>
         }
         @case ('unnamed-assets') {
           <strong class="d-block">Every coin that can pay this carries assets the scan cannot name</strong>
-          <p class="mb-1">No coin is picked for you. Whichever you choose, they leave the coin with this payment: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.</p>
+          <p class="mb-1">No coin is picked for you. Whichever you choose, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
           <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-expert-required-choose" (click)="chooseCoin.emit()">Choose a coin</button>
         }
         @case ('unknown-content') {

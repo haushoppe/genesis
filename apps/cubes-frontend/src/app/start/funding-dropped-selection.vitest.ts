@@ -288,7 +288,12 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
       expect(component.droppedSelection()).toEqual({ txid: SMALL.txid, vout: SMALL.vout, reason: 'below-requirement' });
       expect(component.pickHonoured()).toBe(false);
       expect(component.effectiveFundingUtxo()).toMatchObject({ txid: BIG.txid, vout: BIG.vout });
-      expect(component.canMint()).toBe(true);
+      // Mint can go ahead on the coin that covers, once the page has handed the
+      // new rate from its form to the orchestrator (a 150 ms debounce).
+      await vi.waitFor(() => {
+        TestBed.tick();
+        if (!component.canMint()) throw new Error('mint not ready yet');
+      }, { timeout: 2_000, interval: 25 });
 
       const el = renderNotice(component.droppedSelection() as DroppedSelection, component.effectiveFundingUtxo());
       expect(collapsed(el)).toBe(

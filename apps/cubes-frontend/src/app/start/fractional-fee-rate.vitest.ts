@@ -130,6 +130,9 @@ interface StartView {
   totalSpendLabel(): string;
   totalSpendSats(): number | null;
   count(n: number): string;
+  priceChecking(): boolean;
+  previewUpToDate(): boolean;
+  setFeePreset(rate: number): void;
   mintUserMessage(): string | null;
   mintState(): string;
   revealVerdict(): { revealWeight: number; limit: number; tooHeavy: boolean } | null;
@@ -474,5 +477,70 @@ describe('Mint waits for a changed fee rate to reach the SDK', () => {
       TestBed.tick();
       if (component.orch.getSnapshot().feeRate !== 12 || !component.canMint()) throw new Error('rate not taken yet');
     }, { timeout: 4_000, interval: 25 });
+  });
+});
+
+describe('Mint waits for the SDK preview of the current inputs', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('locks the button at once when a recommended rate is clicked, and frees it once the preview is current', async () => {
+    stubNetwork();
+    const { component } = startComponent(10);
+    await mintReady(component);
+    expect(component.priceChecking()).toBe(false);
+
+    // A rate from the bar reaches the orchestrator at once; its preview is
+    // stale from that moment until the recompute for 12 sat/vB has finished.
+    component.setFeePreset(12);
+    TestBed.tick();
+    expect(component.previewUpToDate()).toBe(false);
+    expect(component.priceChecking()).toBe(true);
+    expect(component.canMint()).toBe(false);
+
+    await vi.waitFor(() => {
+      TestBed.tick();
+      if (!component.canMint()) throw new Error('preview not current yet');
+    }, { timeout: 4_000, interval: 25 });
+    expect(component.previewUpToDate()).toBe(true);
+    expect(component.priceChecking()).toBe(false);
+  });
+
+  it('locks on the SDK preview alone, with the form untouched', async () => {
+    stubNetwork();
+    const { component } = startComponent(10);
+    await mintReady(component);
+
+    // An input change the page's form did not make: only the SDK knows its
+    // preview is stale, and the button has to follow it.
+    component.orch.setFeeRate(12);
+    TestBed.tick();
+    expect(component.previewUpToDate()).toBe(false);
+    expect(component.priceChecking()).toBe(true);
+    expect(component.canMint()).toBe(false);
+  });
+
+  it('a mint() call on a stale preview is refused before any signature', async () => {
+    stubNetwork();
+    const { component } = startComponent(10);
+    await mintReady(component);
+
+    component.orch.setFeeRate(12);
+    let signed = 0;
+    const refusal = await component.orch.mint(async () => { signed++; throw new Error('reached the signature'); })
+      .then(() => null, (e: unknown) => e);
+
+    expect(signed).toBe(0);
+    expect((refusal as { code?: string } | null)?.code).toBe('funding-preview-stale');
+    expect(component.orch.getSnapshot().failureCode).toBe('preview-stale');
+    expect(component.orch.getSnapshot().userMessage).toBe('The price changed while you clicked. Check the new total and try again.');
   });
 });

@@ -124,7 +124,8 @@ describe('StartComponent: watch-only mint wiring', () => {
   function snapshot(over: Partial<InscribeSnapshot>): InscribeSnapshot {
     const base: InscribeSnapshot = {
       ...emptySnapshot,
-      state: 'ready', feeRate: 10,
+      // A finished recompute for the current inputs, as the SDK reports it.
+      state: 'ready', feeRate: 10, previewUpToDate: true,
       simulations: [viableSim] as unknown as InscribeSnapshot['simulations'],
       fundingRecommendation: { status: 'auto', recommended: fakeUtxo, candidates: [fakeUtxo] } as unknown as InscribeSnapshot['fundingRecommendation'],
       ...over,
@@ -154,6 +155,16 @@ describe('StartComponent: watch-only mint wiring', () => {
     setSelectedUtxo: (...a: unknown[]) => void;
   } {
     return (component as unknown as { orch: ReturnType<typeof orch> }).orch;
+  }
+
+  /**
+   * Wait for the page's debounced form sync to have handed the current form
+   * to the orchestrator, which Mint waits for (formSettled).
+   */
+  async function formSynced(): Promise<void> {
+    await vi.waitFor(() => {
+      if (!(component as unknown as { formSettled(): boolean }).formSettled()) throw new Error('form not synced yet');
+    }, { timeout: 2_000, interval: 25 });
   }
 
   /** Drive the component's snapshot signal directly. */
@@ -258,6 +269,7 @@ describe('StartComponent: watch-only mint wiring', () => {
     const mintSpy = vi.spyOn(orch(), 'mint').mockResolvedValue({ commitTxId: 'c', revealTxId: 'r' });
     // Ready + auto recommendation → canMint() is true so mint() reaches the orchestrator.
     setSnap({ state: 'ready', selectedUtxo: null });
+    await formSynced();
 
     await component.mint();
 
@@ -304,8 +316,9 @@ describe('StartComponent: watch-only mint wiring', () => {
     expect(c.selectedRow()).toBeNull();
   });
 
-  it('funds from the coin the SDK resolves: a pick that no longer covers gives way to the recommendation', () => {
+  it('funds from the coin the SDK resolves: a pick that no longer covers gives way to the recommendation', async () => {
     const c = component as unknown as { effectiveFundingUtxo(): { txid: string; vout: number } | null; canMint(): boolean };
+    await formSynced();
     // The reader picked a coin that covered at an earlier fee rate and no longer
     // does. The SDK's mint() drops such a pick for the recommendation, so the
     // coin the summary, the breakdown and the Mint button describe has to be

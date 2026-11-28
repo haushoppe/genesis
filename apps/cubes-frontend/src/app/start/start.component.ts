@@ -693,21 +693,34 @@ export class StartComponent {
     ) ?? null;
   });
 
+  /** The form value the debounced sync last handed to the orchestrator (rate and cube body). */
+  private readonly formSentToOrch = signal<MintFormData | null>(null);
+
   /**
-   * The fee rate in the field is the one the SDK holds. The field reaches the
-   * orchestrator after a short debounce, and mint() reads the orchestrator's
-   * rate at the click while the coin and its requirement come from the last
-   * finished recompute; a click in that window would build at a rate the
-   * shown cost was not computed for.
+   * The form the reader sees is the one the orchestrator holds. The form
+   * reaches the orchestrator after a short debounce, so for that moment the
+   * rate and the cube in the SDK are the previous ones; a click then would
+   * build something the shown cost was not computed for.
    */
-  protected readonly feeRateSettled = computed(() => this.mintFormData().feeRate === this.snap().feeRate);
+  protected readonly formSettled = computed(() => this.formSentToOrch() === this.mintFormData());
+
+  /**
+   * The SDK's word that the price, the coin and its requirement belong to the
+   * current inputs (`previewUpToDate`). It turns false the moment the rate,
+   * the content, the pick or the wallet changes, and true when the recompute
+   * for them has finished; mint() refuses a stale preview in any case.
+   */
+  protected readonly previewUpToDate = computed(() => this.snap().previewUpToDate);
+
+  /** The cost on the button is being worked out again: the field's rate is not the SDK's yet, or its preview is stale. */
+  protected readonly priceChecking = computed(() => !this.formSettled() || !this.previewUpToDate());
 
   protected readonly canMint = computed(() =>
     this.walletReady() &&
     this.mintState() === 'ready' &&
     this.mintForm().valid() &&
     this.sidesRender() &&
-    this.feeRateSettled() &&
+    !this.priceChecking() &&
     this.effectiveFundingUtxo() !== null,
   );
 
@@ -1084,11 +1097,13 @@ export class StartComponent {
         // orchestrator ignores a rate under the floor anyway. The form's
         // min/max validators disable Mint for such a rate.
         if (isRelayableFeeRate(v.feeRate)) this.orch.setFeeRate(v.feeRate);
-        if (!this.mintForm().valid()) return;
-        this.orch.setContent({
-          source: { kind: 'file', body: this.cubeBody(), contentType: 'text/html;charset=utf-8' },
-          tip: { address: HAUSHOPPE_TIP_ADDRESS, value: HAUSHOPPE_TIP_SATS },
-        });
+        if (this.mintForm().valid()) {
+          this.orch.setContent({
+            source: { kind: 'file', body: this.cubeBody(), contentType: 'text/html;charset=utf-8' },
+            tip: { address: HAUSHOPPE_TIP_ADDRESS, value: HAUSHOPPE_TIP_SATS },
+          });
+        }
+        this.formSentToOrch.set(v);
       });
 
     // Inscription-number lookup — one shared 1 s debounce that snapshots
@@ -1271,8 +1286,10 @@ export class StartComponent {
     const wallet = this.connectedWallet();
     if (!wallet) return;
 
-    // Belt-and-braces: sync content one more time in case the Mint click
-    // landed before the debounced form-value subscription fired.
+    // The orchestrator already holds this cube: Mint is enabled only once the
+    // debounced sync has handed it the current form (formSettled). Handing it
+    // over again here would mark the SDK's preview stale and make it refuse
+    // the very click that follows.
     const html = this.cubeHtml();
     const body = this.cubeBody();
 
@@ -1327,11 +1344,6 @@ export class StartComponent {
       return;
     }
     this.mintGateError.set(null);
-
-    this.orch.setContent({
-      source: { kind: 'file', body, contentType: 'text/html;charset=utf-8' },
-      tip: { address: HAUSHOPPE_TIP_ADDRESS, value: HAUSHOPPE_TIP_SATS },
-    });
 
     const sides = INSCRIPTION_ID_FIELDS.map((k) => this.mintFormData()[k]);
     this.revealPending.set(null);

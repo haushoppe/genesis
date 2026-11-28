@@ -535,6 +535,9 @@ jobs:
         with:
           name: ${{ matrix.wallet }}-state-screenshots
           path: apps/cubes-frontend/e2e/regtest/.state-screenshots/
+          # The folder name starts with a dot, which upload-artifact skips
+          # unless told otherwise.
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
 

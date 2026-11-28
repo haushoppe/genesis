@@ -120,3 +120,10 @@
 .coin-card-asset {
   color: var(--bs-warning-text-emphasis);
 }
+
+// An inscription id in the monospace face at the size of the text around it:
+// the monospace face runs larger at the same font size.
+.asset-id {
+  font-family: var(--bs-font-monospace);
+  font-size: 0.9em;
+}

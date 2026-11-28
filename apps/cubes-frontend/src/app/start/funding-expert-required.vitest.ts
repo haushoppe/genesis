@@ -12,8 +12,8 @@
  *         decode it fronts); HttpClient -> HttpTestingController, nothing answered
  * Proves: each expert-required cause (named assets on a one-address wallet, assets the scan
  *         does not name, content the scan could not check) keeps Mint disabled with no coin
- *         picked or marked, and renders its own warning text with one action that fires its output
- *         (Choose a coin opens the coin list, Try again asks the scan again);
+ *         picked or marked, and renders its own warning text; unknown content offers Try again,
+ *         which asks the scan again, and the asset causes offer no link (the list is open);
  *         named assets on a separate-payment-address wallet are a notice, Mint is enabled,
  *         and the component's orchestrator mints from that coin, reaching the signature with
  *         it as the commit's only input
@@ -84,21 +84,11 @@ import { StartComponent } from './start.component';
 /** The warning text per cause, whitespace collapsed as a reader sees it. */
 const EXPECTED_TEXT: Record<ExpertRequiredCause, string> = {
   'named-assets':
-    'Every coin that can pay this carries assets This wallet keeps them on the same address as its spending money, so no coin is picked for you. Whichever you choose, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners. Choose a coin',
+    'Every coin that can pay this carries assets Whichever you pick, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners. Your wallet keeps coins and assets at one address.',
   'unnamed-assets':
-    'Every coin that can pay this carries assets the scan cannot name No coin is picked for you. Whichever you choose, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners. Choose a coin',
+    'Every coin that can pay this carries assets the scan cannot name Whichever you pick, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.',
   'unknown-content':
     'What the coins that can pay this carry could not be checked, so no coin is picked for you. Try again',
-};
-
-/**
- * The one action each warning offers, and the output that carries it to the
- * page: the coin list for the asset causes, a new scan for unknown content.
- */
-const EXPECTED_ACTION: Record<ExpertRequiredCause, { testId: string; text: string; output: 'chooseCoin' | 'retryScan' }> = {
-  'named-assets': { testId: 'mint-expert-required-choose', text: 'Choose a coin', output: 'chooseCoin' },
-  'unnamed-assets': { testId: 'mint-expert-required-choose', text: 'Choose a coin', output: 'chooseCoin' },
-  'unknown-content': { testId: 'mint-expert-required-retry', text: 'Try again', output: 'retryScan' },
 };
 
 const dummy = getDummyKeypair(toScureNetwork(Network.Regtest));
@@ -221,35 +211,7 @@ async function settledRecommendation(component: StartView): Promise<InscribeSnap
  * and those count as pending work that `whenStable` waits for.
  */
 async function renderWarning(cause: ExpertRequiredCause): Promise<HTMLElement> {
-  return (await renderWarningWithOutputs(cause)).el;
-}
-
-/** The warning, with a count of how often each of its outputs fired. */
-async function renderWarningWithOutputs(cause: ExpertRequiredCause): Promise<{
-  el: HTMLElement;
-  fired: Record<'chooseCoin' | 'retryScan', number>;
-}> {
-  const fixture = TestBed.createComponent(FundingExpertRequired);
-  fixture.componentRef.setInput('cause', cause);
-  const fired = { chooseCoin: 0, retryScan: 0 };
-  fixture.componentInstance.chooseCoin.subscribe(() => fired.chooseCoin++);
-  fixture.componentInstance.retryScan.subscribe(() => fired.retryScan++);
-  fixture.detectChanges();
-  return { el: fixture.nativeElement as HTMLElement, fired };
-}
-
-/**
- * The warning's one action: present with its words, and pressing it fires
- * the output the page wires to the coin list or to a new scan, and only that.
- */
-async function expectAction(cause: ExpertRequiredCause): Promise<void> {
-  const { el, fired } = await renderWarningWithOutputs(cause);
-  const expected = EXPECTED_ACTION[cause];
-  const button = el.querySelector<HTMLButtonElement>(`[data-testid="${expected.testId}"]`);
-  expect(collapsed(button ?? el)).toBe(expected.text);
-  button?.click();
-  const other = expected.output === 'chooseCoin' ? 'retryScan' : 'chooseCoin';
-  expect({ [expected.output]: fired[expected.output], [other]: fired[other] }).toEqual({ [expected.output]: 1, [other]: 0 });
+  return (await renderWarningWithOutput(cause)).el;
 }
 
 const collapsed = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -261,6 +223,34 @@ const collapsed = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').t
  */
 const readAloud = (host: Element) =>
   [...(host.querySelector('[role="alert"]')?.children ?? [])].map(collapsed).join(' ');
+
+/** The warning, with a count of how often its output fired. */
+async function renderWarningWithOutput(cause: ExpertRequiredCause): Promise<{ el: HTMLElement; retried: () => number }> {
+  const fixture = TestBed.createComponent(FundingExpertRequired);
+  fixture.componentRef.setInput('cause', cause);
+  let retried = 0;
+  fixture.componentInstance.retryScan.subscribe(() => retried++);
+  fixture.detectChanges();
+  return { el: fixture.nativeElement as HTMLElement, retried: () => retried };
+}
+
+/**
+ * The asset causes name no action: the coin list stands open above the box
+ * while the mint is blocked, so a link to it would open nothing new.
+ */
+async function expectNoAction(cause: ExpertRequiredCause): Promise<void> {
+  const { el } = await renderWarningWithOutput(cause);
+  expect([...el.querySelectorAll('button, a')].map(collapsed)).toEqual([]);
+}
+
+/** "Try again" is the one action of unknown content, and it asks the scan again. */
+async function expectTryAgain(): Promise<void> {
+  const { el, retried } = await renderWarningWithOutput('unknown-content');
+  const button = el.querySelector<HTMLButtonElement>('[data-testid="mint-expert-required-retry"]');
+  expect(collapsed(button ?? el)).toBe('Try again');
+  button?.click();
+  expect(retried()).toBe(1);
+}
 
 describe('expert-required: the warning names its cause, and Mint stays disabled', () => {
   beforeEach(() => {
@@ -298,10 +288,10 @@ describe('expert-required: the warning names its cause, and Mint stays disabled'
       expect(component.canMint()).toBe(false);
     });
 
-    it('the warning says the assets share the address and offers Choose a coin, which opens the coin list', async () => {
+    it('the warning says the assets share the address and points at the open coin list, not a link', async () => {
       const el = await renderWarning('named-assets');
       expect(readAloud(el)).toBe(EXPECTED_TEXT['named-assets']);
-      await expectAction('named-assets');
+      await expectNoAction('named-assets');
     });
   });
 
@@ -331,7 +321,7 @@ describe('expert-required: the warning names its cause, and Mint stays disabled'
     it('the warning says the content is unknown and offers Try again, which asks the scan again', async () => {
       const el = await renderWarning('unknown-content');
       expect(readAloud(el)).toBe(EXPECTED_TEXT['unknown-content']);
-      await expectAction('unknown-content');
+      await expectTryAgain();
     });
   });
 
@@ -398,10 +388,10 @@ describe('expert-required: the warning names its cause, and Mint stays disabled'
       expect(component.canMint()).toBe(false);
     });
 
-    it('the warning says the scan cannot name the assets and offers Choose a coin, which opens the coin list', async () => {
+    it('the warning says the scan cannot name the assets and points at the open coin list, not a link', async () => {
       const el = await renderWarning('unnamed-assets');
       expect(readAloud(el)).toBe(EXPECTED_TEXT['unnamed-assets']);
-      await expectAction('unnamed-assets');
+      await expectNoAction('unnamed-assets');
     });
   });
 

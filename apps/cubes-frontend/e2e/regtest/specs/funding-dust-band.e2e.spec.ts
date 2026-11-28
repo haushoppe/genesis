@@ -148,7 +148,8 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
 
   await openMintCheckout(page);
   await openDetails(page, 'mint-advanced');
-  await openDetails(page, 'mint-expert-details');
+  // The coin list opens from "Change" beside the coin under Details.
+  await page.locator('[data-testid="mint-change-coin"]').click();
 
   // Wait for the picker to HAVE rows before reading them: querying straight
   // after opening samples an empty list and reports the badge missing, which

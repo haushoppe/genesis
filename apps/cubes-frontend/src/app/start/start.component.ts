@@ -1422,9 +1422,9 @@ export class StartComponent {
   }
 
   /**
-   * Whether the coin list is open by the reader's hand. It also opens by
-   * itself while the mint is blocked until a coin is picked (template), which
-   * this flag does not track.
+   * Whether the reader opened the coin list ("Change", the box's action, or a
+   * pick). It also shows by itself while the mint is blocked until a coin is
+   * picked (template), which this flag does not track.
    */
   protected readonly coinListOpen = signal(false);
 
@@ -1433,11 +1433,6 @@ export class StartComponent {
     this.coinListOpen.set(true);
     queueMicrotask(() =>
       document.querySelector('[data-testid="mint-expert-details"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
-  }
-
-  /** Keeps the flag in step when the reader opens or closes the list by its summary. */
-  onCoinListToggle(event: Event) {
-    this.coinListOpen.set((event.target as HTMLDetailsElement).open);
   }
 
   /** The card whose radio is checked: the coin this mint spends, picked or recommended. */
@@ -1474,6 +1469,9 @@ export class StartComponent {
     const row = this.pickerRows().find((r) => r.utxo.txid === utxo.txid && r.utxo.vout === utxo.vout);
     if (row && row.simulation === null) return;
 
+    // The list stays where the reader is choosing; on a blocked mint it was
+    // open only because of the block, which the pick lifts.
+    this.coinListOpen.set(true);
     this.orch.setSelectedUtxo(utxo);
   }
 

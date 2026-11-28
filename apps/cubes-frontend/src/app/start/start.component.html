@@ -357,17 +357,12 @@
       }
 
       <!-- The coin list (FORM-CONCEPT "The coin list"): one card per coin in
-           the SDK's order. Opens itself when the mint is blocked until the
-           reader picks, and from "Change" or the notice's action otherwise.
-           What a coin carries is its one signal, in the attention colour;
-           everything else is muted text. -->
-      @if (pickerRows().length > 0) {
-        <details class="mb-3" data-testid="mint-expert-details"
-                 [attr.open]="coinListOpen() || fundingExpertRequired() ? '' : null"
-                 (toggle)="onCoinListToggle($event)">
-          <summary class="text-muted small" style="cursor: pointer">
-            {{ effectiveFundingUtxo() ? 'Choose another coin' : 'Choose a coin' }}
-          </summary>
+           the SDK's order. No heading of its own: it opens from "Change" in
+           Details or from the box's action, and by itself while the mint is
+           blocked until the reader picks. What a coin carries is its one
+           signal, in the attention colour; everything else is muted text. -->
+      @if (pickerRows().length > 0 && (coinListOpen() || fundingExpertRequired())) {
+        <div class="mb-3" data-testid="mint-expert-details">
           <div class="mt-2 d-grid gap-2" role="radiogroup" aria-label="Coins in your wallet">
             @for (row of pickerRows(); track row.utxo.txid + ':' + row.utxo.vout; let idx = $index) {
               <label class="coin-card"
@@ -410,13 +405,15 @@
                   <span class="d-block small" [attr.data-testid]="'mint-expert-assets-' + idx">
                     @switch (row.bucket) {
                       @case ('assets') {
-                        @for (asset of assetRows(row); track asset.kind + (asset.title ?? asset.label); let last = $last) {
-                          @if (asset.href; as href) {
-                            <a [href]="href" target="_blank" rel="noopener" class="coin-card-asset" [class.font-monospace]="asset.kind === 'inscription'" [attr.title]="asset.title ?? null">{{ asset.label }}</a>
-                          } @else {
-                            <span class="coin-card-asset" [class.font-monospace]="asset.kind === 'inscription'" [attr.title]="asset.title ?? null">{{ asset.label }}</span>
-                          }
-                          @if (!last) { <span class="text-muted"> · </span> }
+                        @for (asset of assetRows(row); track asset.kind + (asset.title ?? asset.label)) {
+                          <span class="d-block coin-card-asset">
+                            @if (asset.prefix) { <span>{{ asset.prefix }} </span> }
+                            @if (asset.href; as href) {
+                              <a [href]="href" target="_blank" rel="noopener" [class.asset-id]="asset.kind === 'inscription'" [attr.title]="asset.title ?? null">{{ asset.label }}</a>
+                            } @else {
+                              <span [class.asset-id]="asset.kind === 'inscription'" [attr.title]="asset.title ?? null">{{ asset.label }}</span>
+                            }
+                          </span>
                         } @empty {
                           <span class="coin-card-asset">Carries assets the scan could not name</span>
                         }
@@ -437,7 +434,7 @@
               </label>
             }
           </div>
-        </details>
+        </div>
       }
 
       <!-- The one box (FORM-CONCEPT "The funding states"), directly above the
@@ -451,10 +448,11 @@
           <ul class="list-unstyled mb-1 mt-1" data-testid="mint-asset-notice-list">
             @for (row of noticeAssetRows(); track row.title ?? row.label) {
               <li>
+                @if (row.prefix) { <span>{{ row.prefix }} </span> }
                 @if (row.href) {
-                  <a [href]="row.href" target="_blank" rel="noopener" [class.font-monospace]="row.kind === 'inscription'" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</a>
+                  <a [href]="row.href" target="_blank" rel="noopener" [class.asset-id]="row.kind === 'inscription'" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</a>
                 } @else {
-                  <span [class.font-monospace]="row.kind === 'inscription'" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</span>
+                  <span [class.asset-id]="row.kind === 'inscription'" data-testid="mint-asset-notice-item" [attr.title]="row.title ?? null">{{ row.label }}</span>
                 }
               </li>
             }
@@ -471,7 +469,7 @@
            assets the scan could not name, or content the scan could not check.
            The same single box, directly above the disabled button. -->
       @if (fundingExpertCause(); as cause) {
-        <app-funding-expert-required [cause]="cause" (chooseCoin)="openCoinList()" (retryScan)="retryFailedScans()" />
+        <app-funding-expert-required [cause]="cause" (retryScan)="retryFailedScans()" />
       }
 
       @if (mintState() === 'error' && mintError()) {

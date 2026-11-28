@@ -68,6 +68,7 @@ import { hex } from '@scure/base';
 import { environment } from '../../environments/environment';
 import { bitcoinNetwork, cat21Config } from '../shared/sdk-tokens';
 import { PastMintsService } from '../services/past-mints.service';
+import { PriceService } from '../services/price.service';
 import { SideImageProbeService } from './side-image-probe.service';
 import { StartComponent } from './start.component';
 
@@ -126,12 +127,14 @@ interface StartView {
   mint(): Promise<void>;
   mintGateError(): string | null;
   totalVsize(): number | null;
+  totalSpendLabel(): string;
+  money(sats: number): string;
   selectedRow(): { simulation: unknown; preview: unknown } | null;
   mintError(): string | null;
   mintFormData: { update(fn: (v: Record<string, unknown>) => Record<string, unknown>): void };
 }
 
-function startComponent(feeRate: number): { component: StartView; pastMints: PastMintsService } {
+function startComponent(feeRate: number, btcUsd?: number): { component: StartView; pastMints: PastMintsService } {
   const config: Cat21SdkConfig = {
     mempoolApiUrl: environment.mempoolApiUrl,
     cat21ApiUrl: 'http://127.0.0.1:3011',
@@ -140,6 +143,7 @@ function startComponent(feeRate: number): { component: StartView; pastMints: Pas
   };
   TestBed.configureTestingModule({
     providers: [
+      ...(btcUsd === undefined ? [] : [{ provide: PriceService, useValue: { getBtcUsd: () => of(btcUsd) } }]),
       provideZonelessChangeDetection(),
       provideRouter([]),
       provideHttpClient(),
@@ -279,5 +283,41 @@ describe('the cost line shows the size the SDK simulates', () => {
     const after = simulated(component);
     expect(after?.revealVsize).toBeGreaterThan(before?.revealVsize ?? Infinity);
     expect(component.totalVsize()).toBe(after?.combinedVsize);
+  });
+});
+
+describe('the cost line and Details carry fiat when a live rate is known', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  // Regtest serves no /api/v1/prices, so the e2e lanes show sats only; here
+  // the price is the one collaborator faked, at a round 60 000 USD/BTC.
+  it('adds the dollar amount to the price and to each part, and leaves it off without a rate', async () => {
+    stubNetwork();
+    const { component } = startComponent(10, 60_000);
+    await mintReady(component);
+    await vi.waitFor(() => {
+      TestBed.tick();
+      if (!component.totalSpendLabel().includes('$')) throw new Error('rate not applied yet');
+    }, { timeout: 4_000, interval: 25 });
+
+    expect(component.totalSpendLabel()).toMatch(/^\d[\d\u202f\u00a0 ]* sat \(~\$\d+\.\d{2}\)$/);
+    // 546 sat at 60 000 USD/BTC is 0.3276 USD.
+    expect(component.money(546)).toBe('546 sat (~$0.33)');
+  });
+
+  it('shows sats only when no rate is known', async () => {
+    stubNetwork();
+    const { component } = startComponent(10, undefined);
+    await mintReady(component);
+    expect(component.money(546)).toBe('546 sat');
   });
 });

@@ -117,17 +117,16 @@ for (const asset of ASSETS) {
   // the address that pays. The page passes the SDK's cause through to the
   // warning, so a wrong or fixed cause shows the reader another reason.
   await expect(warning).toHaveAttribute('data-cause', 'named-assets');
-  await expect(warning).toContainText('This wallet keeps them on the same address as its spending money');
-  // Its one action leads to the coin list, where each card names what its
-  // coin carries.
-  await expect(warning.getByRole('button', { name: 'Choose a coin' })).toBeVisible();
+  await expect(warning).toContainText('Your wallet keeps coins and assets at one address.');
+  // It offers no link: the coin list already stands open above it, each card
+  // naming what its coin carries.
 
   // BLOCKED. The whole point: an asset-bearing coin is never spent by default.
   await expect(page.locator('[data-testid="mint-btn"]')).toBeDisabled();
 
   // The picker opens itself and offers the coin, so the block is a decision the
   // reader can make rather than a dead end.
-  await expect(page.locator('[data-testid="mint-expert-details"]')).toHaveAttribute('open', '');
+  await expect(page.locator('[data-testid="mint-expert-details"]')).toBeVisible();
   if (asset === 'inscription') {
     await stateShots(page, page.locator('[data-testid="mint-expert-details"]'), 'checkout-picker-open');
   }
@@ -164,7 +163,7 @@ for (const asset of ASSETS) {
   } else if (asset === 'rune') {
     await expect(picker).toContainText(dirty.assetId);
   } else if (asset === 'rareSat') {
-    await expect(picker).toContainText(/rare sat:/);
+    await expect(picker).toContainText(/Rare sat · /);
     await expect(picker).toContainText(dirty.assetId);
   } else {
     // An inscription id is shortened in the middle, the full id in title.

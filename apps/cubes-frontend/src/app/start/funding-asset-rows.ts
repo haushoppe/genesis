@@ -26,6 +26,12 @@ import { CatOnOutpoint, formatRunePile, shortenId, UtxoScanState } from 'ordpool
  */
 export interface FundingAssetRow {
   kind: 'inscription' | 'rune' | 'cat' | 'rare-sat';
+  /**
+   * The word that says what kind of asset follows ("Inscription", "Rune"),
+   * shown in the body face before `label`. Absent where the label names the
+   * kind itself ("Cat #12", "Rare sat · …").
+   */
+  prefix?: string;
   /** What the row shows. */
   label: string;
   /** Where it points, or null for plain text. */
@@ -45,7 +51,16 @@ const CAT_BASE = 'https://cat21.space/cat/';
 
 /** An inscription's row: its id shortened, the full id in `title` and the link. */
 function inscriptionRow(id: string): FundingAssetRow {
-  return { kind: 'inscription', label: shortenId(id), title: id, href: TX_BASE + inscriptionTxid(id) };
+  return { kind: 'inscription', prefix: 'Inscription', label: shortenId(id), title: id, href: TX_BASE + inscriptionTxid(id) };
+}
+
+/**
+ * A rare sat as one line, the same on the picker and the notice: the kind,
+ * its rarity, its sat number (two sats in one block share rarity and block,
+ * so the number is what identifies it) and the block.
+ */
+function rareSatLabel(rareSat: { sat: string; block: number; rarity: string }): string {
+  return `Rare sat · ${rareSat.rarity} · sat ${rareSat.sat} · block ${rareSat.block}`;
 }
 
 /** A cat named by its number, linked to its own page. */
@@ -155,6 +170,7 @@ export function fundingAssetRows(
     const etching = runeEtchings?.get(name);
     rows.push({
       kind: 'rune',
+      prefix: 'Rune',
       label: runeLabel(name, value),
       href: etching ? TX_BASE + etching : null,
     });
@@ -168,7 +184,7 @@ export function fundingAssetRows(
     // sat page resolves it, the same target the notice rows link to.
     rows.push({
       kind: 'rare-sat',
-      label: `rare sat: ${rareSat.rarity} · sat ${rareSat.sat} · block ${rareSat.block}`,
+      label: rareSatLabel(rareSat),
       href: SAT_BASE + rareSat.sat,
     });
   }
@@ -204,7 +220,7 @@ export function assetDetailRows(
   // is the second source this function exists to avoid.
   for (const name of assets.runeNames) {
     const etching = runeEtchings?.get(name);
-    rows.push({ kind: 'rune', label: name, href: etching ? TX_BASE + etching : null });
+    rows.push({ kind: 'rune', prefix: 'Rune', label: name, href: etching ? TX_BASE + etching : null });
   }
 
   rows.push(...catRows(assets.catIds, assets.cats, assets.catSat));
@@ -212,7 +228,7 @@ export function assetDetailRows(
   if (assets.rareSat) {
     rows.push({
       kind: 'rare-sat',
-      label: `${assets.rareSat.rarity} sat ${assets.rareSat.sat} (block ${assets.rareSat.block})`,
+      label: rareSatLabel(assets.rareSat),
       href: SAT_BASE + assets.rareSat.sat,
     });
   }

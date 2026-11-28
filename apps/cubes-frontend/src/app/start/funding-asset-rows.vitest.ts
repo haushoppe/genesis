@@ -31,7 +31,7 @@ describe('inscriptionTxid', () => {
 describe('fundingAssetRows', () => {
   it('lists an inscription by its id shortened in the middle, the full id in title, and links its transaction', () => {
     expect(fundingAssetRows(withAssets({ inscriptionIds: [INSCRIPTION] }))).toEqual([
-      { kind: 'inscription', label: 'aaaaaa...aaaai0', title: INSCRIPTION, href: `https://ordpool.space/tx/${TXID}` },
+      { kind: 'inscription', prefix: 'Inscription', label: 'aaaaaa...aaaai0', title: INSCRIPTION, href: `https://ordpool.space/tx/${TXID}` },
     ]);
   });
 
@@ -65,7 +65,7 @@ describe('fundingAssetRows', () => {
     it('renders the balance as ord does, and names the rune', () => {
       const rows = fundingAssetRows(withAssets({ runes: { ANARCHY } }));
       // U+00A0 written as an escape: ord's separator is invisible in source.
-      expect(rows).toEqual([{ kind: 'rune', label: '12600000 ⬛ ANARCHY', href: null }]);
+      expect(rows).toEqual([{ kind: 'rune', prefix: 'Rune', label: '12600000 ⬛ ANARCHY', href: null }]);
     });
 
     it('divides by the divisibility and drops a zero fraction, as ord does', () => {
@@ -100,7 +100,7 @@ describe('fundingAssetRows', () => {
     it('shows the bare name rather than throwing on a value it cannot read', () => {
       for (const value of [null, 'just a string', {}, { amount: 5 }, { amount: 'x', divisibility: 0 }, { amount: 5, divisibility: 99 }]) {
         const rows = fundingAssetRows(withAssets({ runes: { ODD: value } }));
-        expect(rows[0]).toEqual({ kind: 'rune', label: 'ODD', href: null });
+        expect(rows[0]).toEqual({ kind: 'rune', prefix: 'Rune', label: 'ODD', href: null });
       }
     });
   });
@@ -112,7 +112,7 @@ describe('fundingAssetRows', () => {
     expect(rows).toEqual([
       {
         kind: 'rare-sat',
-        label: 'rare sat: uncommon · sat 1971987 · block 5',
+        label: 'Rare sat · uncommon · sat 1971987 · block 5',
         href: 'https://cat21.space/sat/1971987',
       },
     ]);
@@ -216,10 +216,20 @@ describe('cats by number', () => {
   });
 });
 
+describe('a rare sat reads the same in the picker and in the notice', () => {
+  it('names kind, rarity, sat number and block in one line on both', () => {
+    const rareSat = { sat: '1971987', block: 5, rarity: 'uncommon' };
+    const picker = fundingAssetRows(withAssets({ rareSat } as never));
+    const notice = assetDetailRows({ inscriptionIds: [], runeNames: [], catIds: [], rareSat });
+    expect(picker.map((r) => r.label)).toEqual(['Rare sat · uncommon · sat 1971987 · block 5']);
+    expect(notice.map((r) => r.label)).toEqual(picker.map((r) => r.label));
+  });
+});
+
 describe('assetDetailRows for an inscription', () => {
   it('shows the notice row shortened in the middle, the full id in title, linked to its transaction', () => {
     expect(assetDetailRows({ inscriptionIds: [INSCRIPTION], runeNames: [], catIds: [], rareSat: null })).toEqual([
-      { kind: 'inscription', label: 'aaaaaa...aaaai0', title: INSCRIPTION, href: `https://ordpool.space/tx/${TXID}` },
+      { kind: 'inscription', prefix: 'Inscription', label: 'aaaaaa...aaaai0', title: INSCRIPTION, href: `https://ordpool.space/tx/${TXID}` },
     ]);
   });
 });

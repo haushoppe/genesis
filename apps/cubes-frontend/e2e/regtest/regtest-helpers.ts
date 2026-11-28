@@ -43,7 +43,8 @@ const PHONE_VIEWPORT = { width: 390, height: 844 };
 /**
  * The viewport as a visitor sees it, scrolled to `target`, once at the page's
  * own size (`<name>-desktop.png`) and once at phone width (`<name>-390.png`),
- * then the viewport is put back. A viewport picture, not an element crop,
+ * then the viewport is put back. At phone width it also asserts the page does
+ * not scroll sideways. A viewport picture, not an element crop,
  * because the question it answers is whether a first-time visitor sees what
  * to do. The page keeps its scroll position only as far as the layout allows,
  * so call it where the next assertions do not measure positions.
@@ -58,6 +59,10 @@ export async function stateShots(page: Page, target: Locator, name: string): Pro
   try {
     await target.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.resolve(STATE_SHOTS, `${name}-390.png`) });
+    // No horizontal scroll on a phone (HQ FORM-CONCEPT.md, "How a screen is
+    // accepted"): a row wider than the screen hides what sits at its end.
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${name} at 390 px is ${overflow} px wider than the screen`).toBeLessThanOrEqual(0);
   } finally {
     await page.setViewportSize(before);
   }

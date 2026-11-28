@@ -300,7 +300,10 @@
               <div class="small">
                 <div class="d-flex justify-content-between gap-2">
                   <span class="text-muted text-nowrap">Paid from</span>
-                  <span class="text-end">
+                  <!-- min-width 0: a flex item will not shrink below its
+                       content otherwise, and the coin, its value and Change
+                       ran past the card at phone width instead of wrapping. -->
+                  <span class="text-end" style="min-width: 0">
                     <span class="font-monospace text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
                     <span class="text-nowrap" data-testid="mint-found-funds-available"> · {{ sel.value | number }} sat</span>
                     <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>

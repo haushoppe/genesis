@@ -323,10 +323,10 @@
                     <span class="text-end" data-testid="mint-found-funds-commit-fee">{{ money(selRow.simulation.commitFeeSats) }}</span>
                   </div>
                   <div class="d-flex justify-content-between gap-2">
-                    <!-- The reveal's network fee and the HAUS HOPPE fee for the
-                         cube, as one cost of revealing it; the tooltip says
-                         what is in it. -->
-                    <span class="text-muted text-nowrap" title="The network fee of the transaction that inscribes your cube, and the HAUS HOPPE fee for the cube">Reveal</span>
+                    <!-- The reveal's network fee plus the tip to HAUS HOPPE, as one
+                         cost of revealing the cube; only the tooltip names the
+                         tip, there is no line of its own. -->
+                    <span class="text-muted text-nowrap" title="The network fee of the transaction that inscribes your cube, plus a tip to HAUS HOPPE.">Reveal</span>
                     <span class="text-end" data-testid="mint-found-funds-reveal-fee">{{ money(revealCost(selRow)) }}</span>
                   </div>
                   @if (selRow.preview; as preview) {
@@ -497,18 +497,8 @@
         <app-funding-expert-required [cause]="cause" (retryScan)="retryFailedScans()" />
       }
 
-      @if (mintState() === 'error' && mintError()) {
-        <div class="alert alert-danger" role="alert" data-testid="mint-error">
-          <!-- The SDK writes every failure twice: once for the reader, once for
-               a bug report. The reader's line leads; the developer's stays, and
-               the regtest specs read their diagnosis out of it. -->
-          @if (mintUserMessage(); as userMessage) {
-            <p class="mb-1" data-testid="mint-error-user-message">❌ {{ userMessage }}</p>
-            <span class="small text-body-secondary d-block" data-testid="mint-error-message">{{ mintError() }}</span>
-          } @else {
-            <span data-testid="mint-error-message">❌ {{ mintError() }}</span>
-          }
-        </div>
+      @if (mintState() === 'error' && mintError(); as errorMessage) {
+        <app-mint-error [userMessage]="mintUserMessage()" [errorMessage]="errorMessage" [failureCode]="mintFailureCode()" />
       }
 
       <!-- The commit is out and paid for, the reveal is not, and only this
@@ -536,9 +526,9 @@
                     (click)="resendReveal()">
               {{ revealResendState() === 'sending' ? 'Sending…' : 'Send the inscription again' }}
             </button>
-            @if (revealResendError(); as reason) {
+            @if (revealResendError()) {
               <p class="mb-0 mt-2 small" data-testid="mint-reveal-resend-error">
-                The node refused it: {{ reason }}. Keep this page open and try again.
+                The Bitcoin node did not take it. Keep this page open and try again.
               </p>
             }
           }

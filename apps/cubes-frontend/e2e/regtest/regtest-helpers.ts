@@ -270,6 +270,17 @@ export async function connectWatchOnly(page: Page, accountTpub: string): Promise
   }
 }
 
+/**
+ * The failed mint as a spec reports it: the sentence the page shows and the
+ * SDK's failureCode from the error box. The raw SDK text is not on the page
+ * (it goes to the browser console, which the run's trace keeps).
+ */
+async function mintErrorDiagnosis(page: Page): Promise<string> {
+  const text = (await page.getByTestId('mint-error-message').textContent())?.trim();
+  const code = await page.getByTestId('mint-error').getAttribute('data-failure-code');
+  return `${text} [failureCode ${code ?? 'none'}]`;
+}
+
 // App-specific: the cubes mint result panel.
 /**
  * Wait for the mint to finish, and fail with the app's own message when it
@@ -284,7 +295,7 @@ export async function expectMintSuccess(page: Page): Promise<void> {
   const error = page.getByTestId('mint-error-message');
   await expect(success.or(error).first()).toBeVisible();
   if (await error.isVisible()) {
-    throw new Error(`the mint reported an error: ${(await error.textContent())?.trim()}`);
+    throw new Error(`the mint reported an error: ${await mintErrorDiagnosis(page)}`);
   }
   await expect(page.getByTestId('mint-btn')).toHaveAttribute('aria-busy', 'false');
 }
@@ -305,7 +316,7 @@ export async function signPopupOrMintError(
   const error = page.getByTestId('mint-error-message');
   const race = await raceApprovalPopup({ ...search, noPopupState: error });
   if (race.outcome === 'no-popup') {
-    throw new Error(`the mint reported an error before the sign popup opened: ${(await error.textContent())?.trim()}`);
+    throw new Error(`the mint reported an error before the sign popup opened: ${await mintErrorDiagnosis(page)}`);
   }
   return race.page;
 }

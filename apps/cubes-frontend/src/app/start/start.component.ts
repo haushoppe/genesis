@@ -58,6 +58,7 @@ import { allSidesFilled, pickSides, SIDE_KEYS, SideValues, suggestionMayReplace 
 import { assetDetailRows, FundingAssetRow, fundingAssetRows } from './funding-asset-rows';
 import { FundingDroppedSelection } from './funding-dropped-selection';
 import { FundingExpertRequired } from './funding-expert-required';
+import { MintError } from './mint-error';
 import { RuneEtchingService } from './rune-etching.service';
 import { allSidesRender, blackFaces } from './side-image-check';
 import { SideImageProbeService } from './side-image-probe.service';
@@ -212,6 +213,7 @@ function scanForUtxo(
     ShortIdPipe,
     FundingDroppedSelection,
     FundingExpertRequired,
+    MintError,
   ],
   host: {
     '(window:keydown)': 'onKeydown($event)',
@@ -445,6 +447,8 @@ export class StartComponent {
   protected readonly mintError = computed(() => this.snap().errorMessage);
   /** The same failure written for the person minting, when the SDK has one. */
   protected readonly mintUserMessage = computed(() => this.snap().userMessage);
+  /** The SDK's code for the failure, for the console line and the error box's data attribute. */
+  protected readonly mintFailureCode = computed(() => this.snap().failureCode);
   protected readonly mintSuccess = computed(() => this.snap().successResult);
 
   // ---------- Form ----------
@@ -857,7 +861,7 @@ export class StartComponent {
 
   /**
    * What the Reveal line in Details shows: the reveal's network fee plus the
-   * HAUS HOPPE fee the reveal pays out (the SDK's `tipSats`), one cost of
+   * tip to HAUS HOPPE the reveal pays out (the SDK's `tipSats`), one cost of
    * revealing the cube. With the commit fee and the postage it adds up to the
    * price.
    */
@@ -1314,12 +1318,12 @@ export class StartComponent {
       },
     });
     if (!gate.ok) {
+      // The reason code and its detail are for a report, not for the reader:
+      // the page says what happened and what to do, the console keeps the code.
       this.mintGateError.set(
-        `Mint refused (${gate.reason}${gate.detail ? ': ' + gate.detail : ''}). ` +
-        `This is a safety check — please report if you were minting a normal cube.`,
+        'A safety check stopped this mint, so nothing was signed. Please tell us if you were minting a normal cube.',
       );
-       
-      console.warn('[cubes] mint gate rejected:', gate.reason, gate.detail);
+      console.error(`[cubes] mint gate refused (${gate.reason}): ${gate.detail ?? ''}`);
       return;
     }
     this.mintGateError.set(null);
@@ -1392,7 +1396,9 @@ export class StartComponent {
         return;
       }
       this.revealResendState.set('failed');
+      // The node's own words go to the console; the page says what to do.
       this.revealResendError.set(reason);
+      console.error(`[cubes] reveal resend refused: ${reason}`);
     }
   }
 

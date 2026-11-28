@@ -438,7 +438,41 @@ describe('a failed coin read is reported as a read, not as a send', () => {
       if (component.mintState() !== 'error') throw new Error(`state is ${component.mintState()}`);
     }, { timeout: 4_000, interval: 25 });
 
-    expect(component.mintUserMessage()).toMatch(/^Failed to load UTXOs: /);
+    // The SDK's shared sentence for coins that could not be read (failureCode
+    // coins-unavailable), not a send failure.
+    expect(component.mintUserMessage()).toBe('The coins in your wallet could not be loaded. Check your connection and reload the page.');
     expect(component.mintUserMessage()).not.toMatch(/not (been )?sent|was not broadcast/i);
+  });
+});
+
+describe('Mint waits for a changed fee rate to reach the SDK', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('is disabled while the field holds a rate the orchestrator has not taken yet', async () => {
+    stubNetwork();
+    const { component } = startComponent(10);
+    await mintReady(component);
+
+    // The reader raises the rate. Until the debounced field reaches the
+    // orchestrator, the cost on screen and the coin it would spend belong to
+    // the old rate.
+    component.mintFormData.update((v) => ({ ...v, feeRate: 12 }));
+    TestBed.tick();
+    expect(component.orch.getSnapshot().feeRate).toBe(10);
+    expect(component.canMint()).toBe(false);
+
+    await vi.waitFor(() => {
+      TestBed.tick();
+      if (component.orch.getSnapshot().feeRate !== 12 || !component.canMint()) throw new Error('rate not taken yet');
+    }, { timeout: 4_000, interval: 25 });
   });
 });

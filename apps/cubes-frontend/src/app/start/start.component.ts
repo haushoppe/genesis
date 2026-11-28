@@ -689,11 +689,21 @@ export class StartComponent {
     ) ?? null;
   });
 
+  /**
+   * The fee rate in the field is the one the SDK holds. The field reaches the
+   * orchestrator after a short debounce, and mint() reads the orchestrator's
+   * rate at the click while the coin and its requirement come from the last
+   * finished recompute; a click in that window would build at a rate the
+   * shown cost was not computed for.
+   */
+  protected readonly feeRateSettled = computed(() => this.mintFormData().feeRate === this.snap().feeRate);
+
   protected readonly canMint = computed(() =>
     this.walletReady() &&
     this.mintState() === 'ready' &&
     this.mintForm().valid() &&
     this.sidesRender() &&
+    this.feeRateSettled() &&
     this.effectiveFundingUtxo() !== null,
   );
 

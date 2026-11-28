@@ -326,6 +326,11 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   await expect(source).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   await expect(cubes.locator('[data-testid="mint-found-funds-available"]')).toContainText(/\d[\d,\s]*\s*sat/);
   await expect(cubes.locator('[data-testid="mint-found-funds-miner-fee"]')).toContainText(/commit \d+ \+ reveal \d+ = \d+ sat/);
+  // The size next to the price, and commit and reveal apart in Details, both
+  // from the SDK's simulation (the unit spec pins the values; this pins that
+  // the page renders them).
+  await expect(cubes.locator('[data-testid="mint-total-vsize"]')).toHaveText(/^· [\d,]+ vB$/);
+  await expect(cubes.locator('[data-testid="mint-found-funds-vsize"]')).toHaveText(/^commit [\d,]+ vB \+ reveal [\d,]+ vB$/);
   // Connected with a clean coin: the checkout as it opens, then its summary.
   await stateShots(cubes, cubes.locator('[data-testid="mint-checkout"]'), 'checkout-clean');
   await stateShots(cubes, cubes.locator('[data-testid="mint-found-funds-source"]'), 'checkout-summary');

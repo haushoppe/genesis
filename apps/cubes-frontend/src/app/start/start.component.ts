@@ -827,6 +827,14 @@ export class StartComponent {
     return `${formatSatsWithUsd(row.simulation.totalFeeSats, this.btcUsdResource.value() ?? null)} (commit + reveal)`;
   }
 
+  /**
+   * The size of commit plus reveal for the coin this mint spends, in vB, as
+   * the SDK's simulation computed it (`combinedVsize`). Null until a coin is
+   * resolved. Never estimated here: the simulation plans the same
+   * transactions the build signs.
+   */
+  protected readonly totalVsize = computed<number | null>(() => this.selectedRow()?.simulation.combinedVsize ?? null);
+
   /** Human-friendly cost line — `"3 000 sat (~$1.85)"` or just `"3 000 sat"`. */
   protected readonly totalSpendLabel = computed<string>(() => {
     const sats = this.totalSpendSats();

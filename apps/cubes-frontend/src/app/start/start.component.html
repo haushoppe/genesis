@@ -221,9 +221,18 @@
            pick). Hidden on `expert-required` — the picker is surfaced instead. -->
       @if (effectiveFundingUtxo()) {
         <div class="mint-summary p-3 border rounded mb-3 bg-body" data-testid="mint-found-funds">
-          <div class="d-flex justify-content-between align-items-center">
-            <span>Cost</span>
-            <strong data-testid="mint-total-cost">{{ totalSpendLabel() }}</strong>
+          <!-- The price and the size of what is being built, both from the
+               SDK's simulation of the commit and reveal (HQ FORM-CONCEPT.md,
+               "Cost line"). They follow every change to the cube: the sides,
+               the title, the fee rate. -->
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <span>You pay</span>
+            <span class="text-end">
+              <strong data-testid="mint-total-cost">{{ totalSpendLabel() }}</strong>
+              @if (totalVsize(); as vsize) {
+                <span class="text-muted text-nowrap" data-testid="mint-total-vsize"> · {{ vsize | number }} vB</span>
+              }
+            </span>
           </div>
           <p class="mb-0 mt-2 text-muted small">
             Comes out of your wallet when you mint. Includes the tiny bit of Bitcoin that becomes your cube.
@@ -298,6 +307,10 @@
                   <span data-testid="mint-found-funds-available">{{ sel.value | number }} sat</span>
                 </div>
                 @if (selectedRow(); as selRow) {
+                  <div class="d-flex justify-content-between gap-2">
+                    <span class="text-muted">Size</span>
+                    <span class="text-end" data-testid="mint-found-funds-vsize">commit {{ selRow.simulation.commitVsize | number }} vB + reveal {{ selRow.simulation.revealVsize | number }} vB</span>
+                  </div>
                   <div class="d-flex justify-content-between gap-2">
                     <span class="text-muted text-nowrap">Network fee</span>
                     <span class="text-end" data-testid="mint-found-funds-miner-fee">commit {{ selRow.simulation.commitFeeSats }} + reveal {{ selRow.simulation.revealFeeSats }} = <strong>{{ selRow.simulation.totalFeeSats }}</strong> sat</span>

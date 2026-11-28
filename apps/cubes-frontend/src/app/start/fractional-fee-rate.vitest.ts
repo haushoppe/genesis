@@ -9,7 +9,9 @@
  *         so nothing is broadcast; WalletService storage -> an in-memory watch-only identity;
  *         environment -> the real one with loopback hosts and a regtest tip
  * Proves: a fractional fee rate (1.5 sat/vB) passes the page's gate and the SDK's and reaches the
- *         signature, and a rate under Bitcoin Core's relay floor (0.1 sat/vB) is refused before it.
+ *         signature, and a rate under Bitcoin Core's relay floor (0.1 sat/vB) is refused before it;
+ *         the cost line's size is the SDK simulation's commit plus reveal and follows a change to
+ *         the cube.
  *         Seam test, load-bearing: the gate is the SDK's, and only a consumer composing it with its
  *         own form can show the click gets through.
  */
@@ -123,6 +125,7 @@ interface StartView {
   canMint(): boolean;
   mint(): Promise<void>;
   mintGateError(): string | null;
+  totalVsize(): number | null;
   mintError(): string | null;
   mintFormData: { update(fn: (v: Record<string, unknown>) => Record<string, unknown>): void };
 }
@@ -227,5 +230,47 @@ describe('a fractional fee rate reaches the signature', () => {
     await component.mint();
     expect(reached.signed).toEqual([]);
     expect(component.orch.mint).not.toHaveBeenCalled();
+  });
+});
+
+describe('the cost line shows the size the SDK simulates', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  /** The simulation the orchestrator holds for the one coin. */
+  const simulated = (component: StartView) =>
+    component.orch.getSnapshot().simulations.find((s) => s.utxo.txid === COIN.txid)?.simulation ?? null;
+
+  it('is commit plus reveal from the simulation, and grows with the title', async () => {
+    stubNetwork();
+    const { component } = startComponent(10);
+    await mintReady(component);
+
+    const before = simulated(component);
+    expect(before).not.toBeNull();
+    expect(component.totalVsize()).toBe(before?.combinedVsize);
+    expect(before?.combinedVsize).toBe((before?.commitVsize ?? 0) + (before?.revealVsize ?? 0));
+
+    // The title is inscribed with the cube, so a longer one is a heavier
+    // reveal. The page passes the new body to the orchestrator, which
+    // simulates again; the cost line reads that answer.
+    component.mintFormData.update((v) => ({ ...v, title: 'A cube with a much longer title than before' }));
+    await vi.waitFor(() => {
+      TestBed.tick();
+      const after = simulated(component);
+      if (!after || after.revealVsize === before?.revealVsize) throw new Error('not simulated again yet');
+    }, { timeout: 4_000, interval: 25 });
+
+    const after = simulated(component);
+    expect(after?.revealVsize).toBeGreaterThan(before?.revealVsize ?? Infinity);
+    expect(component.totalVsize()).toBe(after?.combinedVsize);
   });
 });

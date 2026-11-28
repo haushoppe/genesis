@@ -248,6 +248,8 @@ test('funding-notice: a separate-address wallet is told what the coin carries an
   await expect(notice.locator('[data-testid="mint-asset-notice-destination"]')).toHaveText(
     'Spending it means those assets leave the coin: depending on where they sit in it, they go to whoever this transaction pays, back to you as change, or to the miners.',
   );
+  // The sentence after it starts after a space, as a reader sees the notice.
+  await expect(notice).toContainText('or to the miners. Your ordinals address is separate');
   // Shortened in the middle, the full inscription id in title.
   await expect(notice).toContainText(`${dirty.assetId.slice(0, 6)}...${dirty.assetId.slice(-6)}`);
   await expect(notice.locator(`[title="${dirty.assetId}"]`)).toHaveCount(1);

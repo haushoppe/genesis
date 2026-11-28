@@ -61,8 +61,25 @@ export async function stateShots(page: Page, target: Locator, name: string): Pro
     await page.screenshot({ path: path.resolve(STATE_SHOTS, `${name}-390.png`) });
     // No horizontal scroll on a phone (HQ FORM-CONCEPT.md, "How a screen is
     // accepted"): a row wider than the screen hides what sits at its end.
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow, `${name} at 390 px is ${overflow} px wider than the screen`).toBeLessThanOrEqual(0);
+    const { overflow, culprits } = await page.evaluate(() => {
+      // The innermost elements whose right edge passes the screen's, so a
+      // red lane names what to fix instead of only that something is wide.
+      const wide = [...document.querySelectorAll('body *')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.right > window.innerWidth + 0.5;
+      });
+      const innermost = wide.filter((el) => !wide.some((other) => other !== el && el.contains(other)));
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        culprits: innermost.slice(0, 5).map((el) => {
+          const id = el.getAttribute('data-testid');
+          const cls = (el.getAttribute('class') ?? '').trim().split(/\s+/).slice(0, 3).join('.');
+          const text = (el.textContent ?? '').trim().slice(0, 40);
+          return `${el.tagName.toLowerCase()}${id ? `[data-testid=${id}]` : ''}${cls ? '.' + cls : ''} right=${Math.round(el.getBoundingClientRect().right)} "${text}"`;
+        }),
+      };
+    });
+    expect(overflow, `${name} at 390 px is ${overflow} px wider than the screen: ${culprits.join(' | ')}`).toBeLessThanOrEqual(0);
   } finally {
     await page.setViewportSize(before);
   }

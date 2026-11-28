@@ -245,7 +245,7 @@
                       [class.active]="mintFormData().feeRate === fees[tier.key]"
                       [attr.aria-pressed]="mintFormData().feeRate === fees[tier.key]"
                       (click)="setFeePreset(fees[tier.key])">
-                <span class="fee-bar-label">{{ tier.label }}</span> <strong>{{ fees[tier.key] }}</strong>
+                <span class="fee-bar-label">{{ tier.label }} </span><strong>{{ fees[tier.key] }}</strong>
               </button>
             }
           </div>

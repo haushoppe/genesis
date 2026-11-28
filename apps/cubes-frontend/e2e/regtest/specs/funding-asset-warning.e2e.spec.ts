@@ -157,11 +157,6 @@ for (const asset of ASSETS) {
   // cat", without taking the expected value from the code under test. A fresh
   // chain's first cat is #0, which also keeps the falsy-number trap in view.
   const picker = page.locator('[data-testid="mint-expert-details"]');
-  // Every picker row names its coin by outpoint, the txid shortened in the
-  // middle and the full outpoint in title.
-  const outpoint = picker.locator('[data-testid="mint-expert-outpoint-0"]');
-  await expect(outpoint).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
-  await expect(outpoint).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   if (asset === 'cat') {
     const { number } = await getOrdInscription(dirty.assetId);
     await expect(picker).toContainText(`Cat #${number}`);
@@ -201,6 +196,11 @@ for (const asset of ASSETS) {
       .locator('input[type="radio"]').check();
     await expect(page.locator('[data-testid="mint-btn"]')).toBeEnabled();
     await expect(page.locator('[data-testid="mint-checkout"]')).toContainText(/You picked this coin/i);
+    // The picked coin is named by outpoint under "Paid from" in Details, the
+    // txid shortened in the middle and the full outpoint in title.
+    const paidFrom = page.locator('[data-testid="mint-found-funds-source"]');
+    await expect(paidFrom).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
+    await expect(paidFrom).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
     fs.mkdirSync(STATE_SHOTS, { recursive: true });
     await page.locator('[data-testid="mint-checkout"]').screenshot({
       path: path.resolve(STATE_SHOTS, 'funding-expert-picked.png'),

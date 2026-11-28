@@ -325,7 +325,10 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   await expect(source).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
   await expect(source).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   await expect(cubes.locator('[data-testid="mint-found-funds-available"]')).toContainText(/\d[\d,\s]*\s*sat/);
-  await expect(cubes.locator('[data-testid="mint-found-funds-miner-fee"]')).toContainText(/commit \d+ \+ reveal \d+ = \d+ sat/);
+  // Each part of the price on its own line, in the family money shape.
+  for (const part of ['commit-fee', 'reveal-fee', 'postage']) {
+    await expect(cubes.locator(`[data-testid="mint-found-funds-${part}"]`)).toHaveText(/^\d[\d\u202f\u00a0 ]* sat( \(~\$[\d.,]+\))?$/);
+  }
   // The size next to the price, and commit and reveal apart in Details, both
   // from the SDK's simulation (the unit spec pins the values; this pins that
   // the page renders them).

@@ -294,27 +294,41 @@
             }
 
             @if (effectiveFundingUtxo(); as sel) {
+              <!-- Each part of the price in sats and fiat (HQ FORM-CONCEPT.md,
+                   "Cost line"), all from the SDK's simulation and preview of
+                   this coin; the size comes last. -->
               <div class="small">
                 <div class="d-flex justify-content-between gap-2">
                   <span class="text-muted">Paid from</span>
-                  <span class="text-nowrap">
-                    <span class="font-monospace" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
+                  <span class="text-end">
+                    <span class="font-monospace text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
+                    <span class="text-nowrap" data-testid="mint-found-funds-available"> · {{ sel.value | number }} sat</span>
                     <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
                   </span>
                 </div>
-                <div class="d-flex justify-content-between gap-2">
-                  <span class="text-muted">Available</span>
-                  <span data-testid="mint-found-funds-available">{{ sel.value | number }} sat</span>
-                </div>
+                @if (pickHonoured()) {
+                  <p class="mb-1 text-muted" data-testid="mint-picked-note">You picked this coin.</p>
+                } @else if (!fundingAssetNotice()) {
+                  <!-- Nothing to say about the coin when the notice below names
+                       what it carries: a second sentence about the same coin
+                       is a second notice. -->
+                  <p class="mb-1 text-muted">The recommended coin. It carries no inscription, rune, cat or rare sat.</p>
+                }
                 @if (selectedRow(); as selRow) {
                   <div class="d-flex justify-content-between gap-2">
-                    <span class="text-muted">Size</span>
-                    <span class="text-end" data-testid="mint-found-funds-vsize">commit {{ selRow.simulation.commitVsize | number }} vB + reveal {{ selRow.simulation.revealVsize | number }} vB</span>
+                    <span class="text-muted">Network fee, commit</span>
+                    <span class="text-end" data-testid="mint-found-funds-commit-fee">{{ money(selRow.simulation.commitFeeSats) }}</span>
                   </div>
                   <div class="d-flex justify-content-between gap-2">
-                    <span class="text-muted text-nowrap">Network fee</span>
-                    <span class="text-end" data-testid="mint-found-funds-miner-fee">commit {{ selRow.simulation.commitFeeSats }} + reveal {{ selRow.simulation.revealFeeSats }} = <strong>{{ selRow.simulation.totalFeeSats }}</strong> sat</span>
+                    <span class="text-muted">Network fee, reveal</span>
+                    <span class="text-end" data-testid="mint-found-funds-reveal-fee">{{ money(selRow.simulation.revealFeeSats) }}</span>
                   </div>
+                  @if (selRow.preview; as preview) {
+                    <div class="d-flex justify-content-between gap-2">
+                      <span class="text-muted">Postage, the sats your cube lives on</span>
+                      <span class="text-end" data-testid="mint-found-funds-postage">{{ money(preview.postageSats) }}</span>
+                    </div>
+                  }
                   <!-- The dust-cliff band: this coin's leftover was too small to
                        pay its own way as a change output, so it went to the
                        miner. Only the COMMIT can do this; the reveal's fee is
@@ -328,14 +342,10 @@
                       </span>
                     </div>
                   }
-                }
-                @if (pickHonoured()) {
-                  <p class="mb-0 mt-1 text-muted" data-testid="mint-picked-note">You picked this coin.</p>
-                } @else if (!fundingAssetNotice()) {
-                  <!-- Nothing to say about the coin when the notice below names
-                       what it carries: a second sentence about the same coin
-                       is a second notice. -->
-                  <p class="mb-0 mt-1 text-muted">The recommended coin. It carries no inscription, rune, cat or rare sat.</p>
+                  <div class="d-flex justify-content-between gap-2">
+                    <span class="text-muted">Size</span>
+                    <span class="text-end" data-testid="mint-found-funds-vsize">commit {{ selRow.simulation.commitVsize | number }} vB + reveal {{ selRow.simulation.revealVsize | number }} vB</span>
+                  </div>
                 }
               </div>
             }

@@ -9,6 +9,7 @@ import {
   BITCOIN_MIN_RELAY_FEE_SAT_PER_VBYTE,
   Cat21Service,
   InscribeMintOrchestrator,
+  InscribePreview,
   InscribeRevealPendingError,
   isFundingSelectionChangedError,
   isRelayableFeeRate,
@@ -149,6 +150,8 @@ const DEFAULT_ITEMS_PER_PAGE = 12;
 export interface ViableInscribeSimulation {
   utxo: TxnOutput;
   simulation: SimulateInscribeFeesResult;
+  /** The SDK's per-coin cost preview (postage among it); null when it has none for this coin. */
+  preview: InscribePreview | null;
   scan: UtxoScanState;
   bucket: UtxoScanBucket;
 }
@@ -535,7 +538,7 @@ export class StartComponent {
       .slice(0, 10)
       .map((r): ViableInscribeSimulation => {
         const scan = scanForUtxo(scanMap, r.utxo);
-        return { utxo: r.utxo, simulation: r.simulation, scan, bucket: bucketOf(scan) };
+        return { utxo: r.utxo, simulation: r.simulation, preview: r.preview, scan, bucket: bucketOf(scan) };
       });
   });
 
@@ -834,6 +837,11 @@ export class StartComponent {
    * transactions the build signs.
    */
   protected readonly totalVsize = computed<number | null>(() => this.selectedRow()?.simulation.combinedVsize ?? null);
+
+  /** A Details amount in the family money shape: sats, and fiat when a live rate is known. */
+  protected money(sats: number): string {
+    return formatSatsWithUsd(sats, this.btcUsdResource.value() ?? null);
+  }
 
   /** Human-friendly cost line — `"3 000 sat (~$1.85)"` or just `"3 000 sat"`. */
   protected readonly totalSpendLabel = computed<string>(() => {

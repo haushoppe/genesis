@@ -126,6 +126,7 @@ interface StartView {
   mint(): Promise<void>;
   mintGateError(): string | null;
   totalVsize(): number | null;
+  selectedRow(): { simulation: unknown; preview: unknown } | null;
   mintError(): string | null;
   mintFormData: { update(fn: (v: Record<string, unknown>) => Record<string, unknown>): void };
 }
@@ -256,6 +257,12 @@ describe('the cost line shows the size the SDK simulates', () => {
 
     const before = simulated(component);
     expect(before).not.toBeNull();
+    // Details reads the parts of the price from the same coin's simulation
+    // and preview, handed through unchanged.
+    const snapshotRow = component.orch.getSnapshot().simulations.find((s) => s.utxo.txid === COIN.txid);
+    expect(component.selectedRow()?.simulation).toBe(snapshotRow?.simulation);
+    expect(component.selectedRow()?.preview).toBe(snapshotRow?.preview);
+    expect(snapshotRow?.preview?.postageSats).toBeGreaterThan(0);
     expect(component.totalVsize()).toBe(before?.combinedVsize);
     expect(before?.combinedVsize).toBe((before?.commitVsize ?? 0) + (before?.revealVsize ?? 0));
 

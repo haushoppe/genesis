@@ -23,7 +23,7 @@ import {
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
 import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
-import { connectDialogViolations, FEE_STRIP_RESERVE_PX, feeStripReading, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
+import { connectDialogViolations, feeStripReading, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -171,17 +171,13 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
       await page.screenshot({ path: `${STATE_SHOTS}/form-clean-fee-strip-320.png` });
     }
   }
-  // The check itself can fail, at 320 px. The tightest segment's word is
-  // centred with R px each side; padding of 2R - 3 px leaves it less room
-  // than its width, so it starts at the padding and ends 3 px from the edge,
-  // 1 px under the reserve. And one rate set 2 px lower than its row is named.
-  const reserves = (await feeStripReading(feeBar)).reserves;
-  const [tightName, tightReserve] = Object.entries(reserves).sort((a, b) => a[1] - b[1])[0];
-  const tightSegment = page.getByTestId(tightName);
-  await tightSegment.evaluate((el: HTMLElement, px) => { el.style.paddingInline = `${px}px`; }, 2 * tightReserve - (FEE_STRIP_RESERVE_PX - 1));
-  // The reading is rounded to 0.1 px, so the 3 px lands within 0.1 of it.
-  expect((await feeStripReading(feeBar)).violations).toContainEqual(expect.stringMatching(new RegExp(`^${tightName} keeps (2\\.9|3\\.0|3\\.1) px beside its text, under 4$`)));
-  await tightSegment.evaluate((el: HTMLElement) => { el.style.paddingInline = ''; });
+  // The check itself can fail. Less room is a narrower screen: at 300 px the
+  // tightest segment keeps under 4 px beside its text (sweep on the CI
+  // runner: "Medium" with 10.12 keeps 6.9 px at 320 and drops below 4 at
+  // about 306 px). And one rate set 2 px lower than its row is named.
+  await page.setViewportSize({ width: 300, height: 844 });
+  expect((await feeStripReading(feeBar)).violations).toContainEqual(expect.stringMatching(/ keeps [0-3]\.\d px beside its text, under 4$/));
+  await page.setViewportSize({ width: 320, height: 844 });
   const highRate = page.getByTestId('fee-tier-fast').locator('strong');
   await highRate.evaluate((el: HTMLElement) => { el.style.position = 'relative'; el.style.top = '2px'; });
   expect((await feeStripReading(feeBar)).violations).toContainEqual(expect.stringMatching(/^the rates of the row at .* stand 2\.0 px apart/));

@@ -512,7 +512,7 @@ describe('the funding notice describes the coin that will be spent', () => {
       expect(component.fundingAssetNotice()).toBe(true);
       // catOutputFixture's cats ride the first sat of its range. The notice
       // and the picker row read two sources and show the same link.
-      const unnumbered = { text: `Cat\u00a0${shortenIdentifier(CAT_SMALL)}`, title: CAT_SMALL, href: 'https://cat21.space/sat/1002000000001' };
+      const unnumbered = { text: `Cat ${shortenIdentifier(CAT_SMALL)}`, title: CAT_SMALL, href: 'https://cat21.space/sat/1002000000001' };
       expect(component.noticeView()?.assetLines).toEqual([unnumbered]);
       expect(pickerRowFor(component, SMALL)).toEqual([unnumbered]);
     });
@@ -531,8 +531,8 @@ describe('the funding notice describes the coin that will be spent', () => {
       return { ...fixture, ord: { ...fixture.ord, runes: { [RUNE]: balance } } };
     };
     const cases = [
-      { name: 'divisibility 2', balance: { amount: 1000, divisibility: 2, symbol: '@' }, line: `Rune\u00a0${RUNE}\u00a010\u00a0@` },
-      { name: 'divisibility 0', balance: { amount: 7, divisibility: 0, symbol: '¤' }, line: `Rune\u00a0${RUNE}\u00a07\u00a0¤` },
+      { name: 'divisibility 2', balance: { amount: 1000, divisibility: 2, symbol: '@' }, line: `Rune ${RUNE} 10\u00a0@` },
+      { name: 'divisibility 0', balance: { amount: 7, divisibility: 0, symbol: '¤' }, line: `Rune ${RUNE} 7\u00a0¤` },
     ];
     for (const { name, balance, line } of cases) {
       it(name, async () => {

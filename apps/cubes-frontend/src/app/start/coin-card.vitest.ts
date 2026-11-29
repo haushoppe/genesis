@@ -187,9 +187,9 @@ describe('CoinCard renders coinCardView verbatim', () => {
     const runeLines = views.flatMap((v) => v.view.contentLines.map((l) => l.text)).filter((t) => /^Rune\s/.test(t));
     expect(runeLines).toEqual([
       // ord writes a pile without group separators (`Display for Pile`).
-      'Rune\u00a0UNCOMMON•GOODS\u00a01000\u00a0@',
-      'Rune\u00a0ZERO•DIV•RUNE\u00a07\u00a0¤',
-      'Rune\u00a0NO•BALANCE•RUNE, amount unknown',
+      'Rune UNCOMMON•GOODS 1000\u00a0@',
+      'Rune ZERO•DIV•RUNE 7\u00a0¤',
+      'Rune NO•BALANCE•RUNE, amount unknown',
     ]);
   });
 });

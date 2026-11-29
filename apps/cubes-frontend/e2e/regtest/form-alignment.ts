@@ -239,3 +239,30 @@ export async function feeStripReading(bar: Locator): Promise<FeeStripReading> {
     return { violations, reserves };
   }, FEE_STRIP_RESERVE_PX);
 }
+
+/**
+ * An identifier on a coin card stays in one piece (HQ FORM-CONCEPT.md,
+ * "Numbers never break"): a shortened id ("ab12cd34…ef56ab78i0"), a rune name
+ * ("UNCOMMON•GOODS") and a cat or inscription number ("#4242"). The card may
+ * break the line before one, on the ordinary space after "Inscription", "Cat"
+ * or "Rune", never inside it. Each such token under `root` is measured with a
+ * Range, and one whose glyphs sit on more than one line is named.
+ */
+export async function identifierBreaks(root: Locator): Promise<string[]> {
+  return root.evaluate((el) => {
+    const tokens = /[0-9a-f]{4,}\u2026[0-9a-fi]{4,}|[A-Z]+(?:\u2022[A-Z]+)+|#\d+/g;
+    const out: string[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const match of (node.textContent ?? '').matchAll(tokens)) {
+        const start = match.index ?? 0;
+        range.setStart(node, start);
+        range.setEnd(node, start + match[0].length);
+        const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top);
+        if (tops.length > 0 && Math.max(...tops) - Math.min(...tops) > 2) out.push(`"${match[0]}" breaks across lines`);
+      }
+    }
+    return out;
+  });
+}

@@ -24,6 +24,7 @@ import {
   stateShots,
   STATE_SHOTS,
 } from '../regtest-helpers';
+import { identifierBreaks, numberBreaks } from '../form-alignment';
 import {
   getOrdInscription,
   getStockOrdOutput,
@@ -147,6 +148,35 @@ for (const asset of ASSETS) {
   if (asset === 'inscription') {
     await stateShots(page, page.locator('[data-testid="mint-expert-details"]'), 'checkout-picker-open');
   }
+
+  // At 320 px, the narrowest screen the form must hold, the open coin list
+  // scrolls nowhere sideways, its card names the asset with the identifier in
+  // one piece (the card may break before it, never inside it), and no number
+  // leaves its unit.
+  const coinList = page.getByTestId('mint-expert-details');
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 844 });
+  await coinList.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `sideways scroll at 320 px with the ${asset} coin listed`).toBe(0);
+  expect(await identifierBreaks(coinList), `an identifier broke at 320 px (${asset})`).toEqual([]);
+  expect(await numberBreaks(coinList), `a number broke from its unit at 320 px (${asset})`).toEqual([]);
+  if (asset === 'inscription') {
+    // The check itself can fail: an identifier in a column narrower than it,
+    // set to break anywhere, is named.
+    await coinList.evaluate((el) => {
+      const probe = document.createElement('p');
+      probe.setAttribute('data-testid', 'identifier-break-probe');
+      probe.style.width = '4ch';
+      probe.style.wordBreak = 'break-all';
+      probe.textContent = 'ab12cd34\u2026ef56ab78i0';
+      el.appendChild(probe);
+    });
+    expect(await identifierBreaks(coinList)).toContainEqual('"ab12cd34\u2026ef56ab78i0" breaks across lines');
+    await page.getByTestId('identifier-break-probe').evaluate((el) => el.remove());
+  }
+  fs.mkdirSync(STATE_SHOTS, { recursive: true });
+  await page.screenshot({ path: path.resolve(STATE_SHOTS, `coin-list-${asset}-320.png`) });
+  if (viewport) await page.setViewportSize(viewport);
 
   // Framed so the WARNING and the DISABLED button are in one viewport. A
   // screenshot of the right page scrolled to the wrong place documents nothing,

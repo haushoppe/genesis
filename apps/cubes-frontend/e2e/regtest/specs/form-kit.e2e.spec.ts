@@ -88,12 +88,14 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await expect(page.getByTestId('wallet-picker-list')).toBeVisible();
   await stateShots(page, dialog, 'connect-dialog');
   expect(await connectDialogViolations(dialog)).toEqual([]);
-  // The check itself can fail: one row button 4 px wider is named.
+  // The check itself can fail: one row button 4 px narrower is named. Narrower,
+  // because a wider one widens the shared button column and every button with
+  // it, which is the layout doing its job.
   await dialog.locator('.connect-action').first().evaluate((el: HTMLElement) => {
-    el.style.width = `${el.getBoundingClientRect().width + 4}px`;
+    el.style.maxWidth = `${el.getBoundingClientRect().width - 4}px`;
   });
   expect(await connectDialogViolations(dialog)).toContainEqual(expect.stringContaining('not one width'));
-  await dialog.locator('.connect-action').first().evaluate((el: HTMLElement) => { el.style.width = ''; });
+  await dialog.locator('.connect-action').first().evaluate((el: HTMLElement) => { el.style.maxWidth = ''; });
   expect(await connectDialogViolations(dialog)).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

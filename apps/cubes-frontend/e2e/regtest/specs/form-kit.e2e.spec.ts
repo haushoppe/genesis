@@ -159,10 +159,12 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
       await page.screenshot({ path: `${STATE_SHOTS}/form-clean-fee-strip-320.png` });
     }
   }
-  // The check itself can fail: wider segment padding pushes "priority" out.
+  // The check itself can fail: wider segment padding raises each segment's
+  // minimum width, the four tracks outgrow the strip and the last segment
+  // runs out of it, clipped.
   await page.setViewportSize({ width: 320, height: 844 });
   await feeBar.evaluate((el) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = '1.5rem'; }));
-  expect(await feeStripViolations(feeBar)).toContainEqual(expect.stringContaining('past its segment'));
+  expect(await feeStripViolations(feeBar)).toContainEqual('fee-tier-fast runs out of the strip');
   await feeBar.evaluate((el) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = ''; }));
   await page.setViewportSize({ width: 1280, height: 900 });
   const clean = { leftEdge: LEFT_CLEAN, rightEdge: RIGHT_CLEAN, required: REQUIRED_CLEAN };

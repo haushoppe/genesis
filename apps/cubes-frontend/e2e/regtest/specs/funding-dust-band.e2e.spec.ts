@@ -5,7 +5,8 @@
  *         per-run watch-only xpub account
  * Faked:  nothing
  * Proves: a coin just above the measured funding requirement is reported as over-paying, by
- *         the folded amount
+ *         what it pays beyond the rate (its leftover plus the fee of the change output it
+ *         lacks), on its card and in the ledger row once picked
  */
 import { test, expect, Browser, Page } from '@playwright/test';
 import { randomBytes } from '@noble/hashes/utils';
@@ -107,12 +108,12 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
     title: '', rotationSpeedX: '', rotationSpeedY: '',
     colorPane: '', bgColor1: '', bgColor2: '',
   } as never));
-  const { fundingRequirementSats } = simulateInscribeFees({
+  const simulate = (valueSats: number) => simulateInscribeFees({
     feeRatePerVbyte: APP_FEE_RATE,
     body,
     contentType: 'text/html;charset=utf-8',
     fundingInput: prepareInscribeFundingInput({
-      utxo: { txid: 'a'.repeat(64), vout: 0, value: ROOMY_SATS, status: { confirmed: true } },
+      utxo: { txid: 'a'.repeat(64), vout: 0, value: valueSats, status: { confirmed: true } },
       paymentPublicKey: account.p2trAt(0).tapInternalKey,
       paymentAddress: address,
       isSimulation: true,
@@ -127,9 +128,11 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
     // sized from it cannot fund the real mint at all.
     tip: { address: TIP_ADDRESS, value: TIP_SATS },
   } as never);
+  const roomy = simulate(ROOMY_SATS);
+  const fundingRequirementSats = roomy.fundingRequirementSats;
 
   const floor = changeDustFloor(address);
-  const bandSats = (fundingRequirementSats as number) + Math.floor(floor / 2);
+  const bandSats = fundingRequirementSats + Math.floor(floor / 2);
   const band = await seedDirtyCoin({ asset: 'inscription', address, valueSats: bandSats });
   expect(band.value).toBe(bandSats);
   await waitForElectrsSync(mineBlocks(1));
@@ -165,10 +168,18 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
     `a coin at ${bandSats} sat (measured requirement ${fundingRequirementSats} + half the ${floor}-sat dust floor) must land in the fold band`,
   ).toBeVisible();
 
-  // The AMOUNT, not just the badge. The fold is the difference between this
-  // coin's realised fee and a roomy coin's, so asserting it names a real
-  // quantity rather than "something was flagged".
-  const folded = Math.floor(floor / 2);
+  // The AMOUNT, not just the badge. What goes to the miners beyond the rate is
+  // the leftover above the requirement (half the dust floor, as the coin was
+  // sized) plus the fee the commit no longer pays for a change output it does
+  // not have: the rate times the size a change output adds, read from the
+  // simulated commits with and without one. Derived from sizes, not from the
+  // SDK's own absorbedSubDustSats, so it names a real quantity.
+  const bandBuild = simulate(bandSats);
+  expect(bandBuild.commitChangeSats, 'the band coin emits no change').toBe(0);
+  expect(roomy.commitChangeSats).toBeGreaterThan(0);
+  const changeOutputVsize = roomy.commitVsize - bandBuild.commitVsize;
+  expect(changeOutputVsize).toBeGreaterThan(0);
+  const folded = Math.floor(floor / 2) + APP_FEE_RATE * changeOutputVsize;
   await expect(overpay).toContainText(`including ${formatSatAmount(folded)} of change too small to send back`);
   await stateShots(page, overpay, 'funding-dust-band');
 

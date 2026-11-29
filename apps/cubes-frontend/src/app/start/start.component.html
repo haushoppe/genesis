@@ -287,8 +287,10 @@
                 <div class="ledger" [class.ledger-no-fiat]="!hasFiat()" data-testid="mint-ledger">
                   @if (selectedRow(); as selRow) {
                     <span class="ledger-label" title="The network fee of the first transaction, which pays for the reveal">{{ ledgerLabels.commit }}</span>
-                    <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ sat(selRow.simulation.commitFeeSats) }}</span>
-                    <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-commit-fiat">{{ fiat(selRow.simulation.commitFeeSats) }}</span>
+                    <span class="ledger-amount">
+                      <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ sat(selRow.simulation.commitFeeSats) }}</span>
+                      <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-commit-fiat">{{ fiat(selRow.simulation.commitFeeSats) }}</span>
+                    </span>
                     <span class="ledger-value ledger-vb form-muted" data-testid="mint-found-funds-commit-vsize">{{ count(selRow.simulation.commitVsize) }}&nbsp;vB</span>
                     <!-- Part of the commit fee, not on top of it: change below
                          the payment address's dust floor (or not worth its own
@@ -299,8 +301,10 @@
                       @if (remainder(preview); as rest) {
                         @if (rest.kind === 'leftover') {
                           <span class="ledger-label ledger-sub" title="Too small to keep, so the miners take it" data-testid="mint-dust-fold-label">{{ ledgerLabels.leftoverToMiners }}</span>
-                          <span class="ledger-value ledger-sub form-muted" data-testid="mint-found-funds-dust-fold">{{ sat(rest.sats) }}</span>
-                          <span class="ledger-value ledger-fiat ledger-sub form-muted" data-testid="mint-found-funds-dust-fold-fiat">{{ fiat(rest.sats) }}</span>
+                          <span class="ledger-amount">
+                            <span class="ledger-value ledger-sub form-muted" data-testid="mint-found-funds-dust-fold">{{ sat(rest.sats) }}</span>
+                            <span class="ledger-value ledger-fiat ledger-sub form-muted" data-testid="mint-found-funds-dust-fold-fiat">{{ fiat(rest.sats) }}</span>
+                          </span>
                           <span class="ledger-vb"></span>
                         }
                       }
@@ -309,13 +313,17 @@
                          one cost of revealing the cube; only the tooltip names
                          the tip, there is no line of its own. -->
                     <span class="ledger-label" title="The network fee of the transaction that inscribes your cube, plus a tip to HAUS HOPPE.">{{ ledgerLabels.reveal }}</span>
-                    <span class="ledger-value" data-testid="mint-found-funds-reveal-fee">{{ sat(revealCost(selRow)) }}</span>
-                    <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-reveal-fiat">{{ fiat(revealCost(selRow)) }}</span>
+                    <span class="ledger-amount">
+                      <span class="ledger-value" data-testid="mint-found-funds-reveal-fee">{{ sat(revealCost(selRow)) }}</span>
+                      <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-reveal-fiat">{{ fiat(revealCost(selRow)) }}</span>
+                    </span>
                     <span class="ledger-value ledger-vb form-muted" data-testid="mint-found-funds-reveal-vsize">{{ count(selRow.simulation.revealVsize) }}&nbsp;vB</span>
                     @if (selRow.preview; as preview) {
                       <span class="ledger-label" title="The sats your cube lives on" data-testid="mint-new-asset-label">{{ newCubeLabel }}</span>
-                      <span class="ledger-value" data-testid="mint-found-funds-postage">{{ sat(preview.postageSats) }}</span>
-                      <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-postage-fiat">{{ fiat(preview.postageSats) }}</span>
+                      <span class="ledger-amount">
+                        <span class="ledger-value" data-testid="mint-found-funds-postage">{{ sat(preview.postageSats) }}</span>
+                        <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-postage-fiat">{{ fiat(preview.postageSats) }}</span>
+                      </span>
                       <span class="ledger-vb"></span>
                       <!-- What comes back to the payment address. Not part of
                            "You pay"; when it is below the dust floor it is the
@@ -324,8 +332,10 @@
                       @if (remainder(preview); as rest) {
                         @if (rest.kind === 'change') {
                           <span class="ledger-label" title="Comes back to your payment address" data-testid="mint-change-label">{{ ledgerLabels.change }}</span>
-                          <span class="ledger-value" data-testid="mint-found-funds-change">{{ sat(rest.sats) }}</span>
-                          <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-change-fiat">{{ fiat(rest.sats) }}</span>
+                          <span class="ledger-amount">
+                            <span class="ledger-value" data-testid="mint-found-funds-change">{{ sat(rest.sats) }}</span>
+                            <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-change-fiat">{{ fiat(rest.sats) }}</span>
+                          </span>
                           <span class="ledger-vb"></span>
                         }
                       }

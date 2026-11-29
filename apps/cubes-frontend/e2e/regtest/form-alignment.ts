@@ -344,7 +344,8 @@ export async function leftoverSubLineViolations(page: Page): Promise<string[]> {
 /**
  * The ledger's type sizes: a main row (label and amount) in the form's body
  * size, a sub-row (`.ledger-sub`) and the "Paid from" row (`.ledger-wide`) in
- * its small size (HQ FORM-CONCEPT.md, "Three sizes"). Both sizes are read
+ * its small size (HQ FORM-CONCEPT.md, "Three sizes"), and so is a fiat amount
+ * that stands under its sat amount below 576 px ("Cost line"). Both sizes are read
  * from the form's own tokens through a probe inside the ledger, so the check
  * follows the stylesheet instead of a copied pixel value. Cells hidden by
  * the layout (an empty fiat or vB column) are skipped.
@@ -366,7 +367,11 @@ export async function ledgerSizeViolations(ledger: Locator): Promise<string[]> {
     for (const el of root.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')) {
       const style = getComputedStyle(el);
       if (style.display === 'none' || el.getClientRects().length === 0) continue;
-      const sub = el.classList.contains('ledger-sub') || el.closest('.ledger-wide') !== null;
+      // Below 576 px the fiat amount stands under the sat amount in the
+      // same cell (`.ledger-amount` then has a box of its own) and is small.
+      const amount = el.closest('.ledger-amount');
+      const stackedFiat = el.classList.contains('ledger-fiat') && amount !== null && getComputedStyle(amount).display !== 'contents';
+      const sub = el.classList.contains('ledger-sub') || el.closest('.ledger-wide') !== null || stackedFiat;
       const want = sub ? small : body;
       const got = parseFloat(style.fontSize);
       if (Math.abs(got - want) > 0.1) {

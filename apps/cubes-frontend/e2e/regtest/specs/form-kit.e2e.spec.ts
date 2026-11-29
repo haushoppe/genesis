@@ -282,63 +282,108 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     const paid = await page.getByTestId('mint-paid-from').boundingBox();
     expect(ledger && paid && paid.x + paid.width - (ledger.x + ledger.width), `Paid from at ${width} px runs past the ledger's right edge`).toBeLessThanOrEqual(0.5);
   }
-  // A rate makes a fiat column, and at 320 px a wide one leaves the labels too
-  // little room: the label breaks between words, every amount stays whole on
-  // the label's first line, and nothing runs past the column. Regtest has no
+  // A rate makes a fiat amount on every row. Below 576 px it stands under the
+  // sat amount in the same cell, right-aligned and small, so a wide one does
+  // not take room from the labels: every amount stays whole, the sat amount on
+  // its label's first line, and nothing runs past the column. Regtest has no
   // rate, so the fiat cells are filled here with a wide figure.
-  await page.setViewportSize({ width: 320, height: 844 });
   const wideFiat = formatFiatAmount(1_993_704, 100_000_000, { currency: 'USD' });
   expect(wideFiat).not.toBeNull();
-  const fit = await page.getByTestId('mint-ledger').evaluate((ledger, fiatText) => {
-    const restore: (() => void)[] = [];
-    ledger.classList.remove('ledger-no-fiat');
-    restore.push(() => ledger.classList.add('ledger-no-fiat'));
-    for (const cell of ledger.querySelectorAll<HTMLElement>('.ledger-fiat')) {
-      const text = cell.textContent;
-      cell.textContent = fiatText;
-      restore.push(() => { cell.textContent = text; });
-    }
-    const out: string[] = [];
-    const cells = [...ledger.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')];
-    // Lines are read off the text (a Range), not the cell: a grid cell
-    // stretches to its row, so beside a two-line label every cell is two
-    // lines tall while its text is on one.
-    const range = document.createRange();
-    const textLines = (cell: Element): number[] => {
-      range.selectNodeContents(cell);
-      const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top));
-      return [...new Set(tops)].sort((a, b) => a - b);
-    };
-    let wrapped = 0;
-    for (const cell of cells) {
-      const name = cell.getAttribute('data-testid') ?? (cell.textContent ?? '').trim();
-      if (cell.getBoundingClientRect().width === 0) continue;
-      if (cell.scrollWidth > cell.clientWidth + 0.5) out.push(`${name} is ${cell.scrollWidth} px in a ${cell.clientWidth} px cell`);
-      const lines = textLines(cell);
-      // Glyphs of two sizes on one line (the outpoint beside "Change") sit a
-      // few px apart; a second line is a line height down.
-      const half = parseFloat(getComputedStyle(cell).lineHeight) / 2;
-      if (cell.classList.contains('ledger-label')) {
-        if (lines.length > 1 && lines[lines.length - 1] - lines[0] > half) wrapped++;
-        continue;
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const fit = await page.getByTestId('mint-ledger').evaluate((ledger, fiatText) => {
+      const restore: (() => void)[] = [];
+      ledger.classList.remove('ledger-no-fiat');
+      restore.push(() => ledger.classList.add('ledger-no-fiat'));
+      for (const cell of ledger.querySelectorAll<HTMLElement>('.ledger-fiat')) {
+        const text = cell.textContent;
+        cell.textContent = fiatText;
+        restore.push(() => { cell.textContent = text; });
       }
-      if (lines.length === 0) continue;
-      if (lines[lines.length - 1] - lines[0] > half) out.push(`${name} breaks onto a second line`);
-      // On its label's first line: the nearest label before it in the row.
-      let label = cell.previousElementSibling;
-      while (label && !label.classList.contains('ledger-label')) label = label.previousElementSibling;
-      const labelTop = label ? textLines(label)[0] : undefined;
-      if (labelTop === undefined || Math.abs(labelTop - lines[0]) > half) out.push(`${name} does not stand on its label's first line`);
-    }
-    if (ledger.scrollWidth > ledger.clientWidth + 0.5) out.push(`the ledger is ${ledger.scrollWidth - ledger.clientWidth} px wider than the column`);
-    const overflow = document.documentElement.scrollWidth - window.innerWidth;
-    if (overflow > 0) out.push(`the page scrolls ${overflow} px sideways`);
-    restore.reverse().forEach((undo) => undo());
-    return { out, wrapped };
-  }, wideFiat ?? '');
-  expect(fit.out, 'the ledger at 320 px with a wide fiat column').toEqual([]);
-  // The probe is only evidence if the labels did have to give way.
-  expect(fit.wrapped, 'no label had to break at 320 px with a wide fiat column').toBeGreaterThan(0);
+      const out: string[] = [];
+      const cells = [...ledger.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')];
+      // Lines are read off the text (a Range), not the cell: a grid cell
+      // stretches to its row, so beside a two-line label every cell is two
+      // lines tall while its text is on one.
+      const range = document.createRange();
+      const textLines = (cell: Element): number[] => {
+        range.selectNodeContents(cell);
+        const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top));
+        return [...new Set(tops)].sort((a, b) => a - b);
+      };
+      let wrapped = 0;
+      let stacked = 0;
+      for (const cell of cells) {
+        const name = cell.getAttribute('data-testid') ?? (cell.textContent ?? '').trim();
+        if (cell.getBoundingClientRect().width === 0) continue;
+        if (cell.scrollWidth > cell.clientWidth + 0.5) out.push(`${name} is ${cell.scrollWidth} px in a ${cell.clientWidth} px cell`);
+        const lines = textLines(cell);
+        // Glyphs of two sizes on one line (the outpoint beside "Change") sit a
+        // few px apart; a second line is a line height down.
+        const half = parseFloat(getComputedStyle(cell).lineHeight) / 2;
+        if (cell.classList.contains('ledger-label')) {
+          if (lines.length > 1 && lines[lines.length - 1] - lines[0] > half) wrapped++;
+          continue;
+        }
+        if (lines.length === 0) continue;
+        if (lines[lines.length - 1] - lines[0] > half) out.push(`${name} breaks onto a second line`);
+        // The fiat amount stands under its sat amount in the same cell,
+        // right-aligned with it.
+        const amount = cell.closest('.ledger-amount');
+        if (cell.classList.contains('ledger-fiat') && amount) {
+          const sat = amount.querySelector('.ledger-value:not(.ledger-fiat)');
+          const satLines = sat ? textLines(sat) : [];
+          if (!sat || satLines.length === 0 || !(lines[0] - satLines[satLines.length - 1] > half)) {
+            out.push(`${name} does not stand under its sat amount`);
+          } else {
+            range.selectNodeContents(sat);
+            const satRight = Math.max(...[...range.getClientRects()].map((r) => r.right));
+            range.selectNodeContents(cell);
+            const fiatRight = Math.max(...[...range.getClientRects()].map((r) => r.right));
+            const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+            if (Math.abs(satRight - fiatRight) > 0.5) out.push(`${name} ends ${(satRight - fiatRight).toFixed(1)} px off its sat amount's right edge`);
+            else if (!(size(cell) < size(sat)) && !sat.classList.contains('ledger-sub')) out.push(`${name} is ${size(cell)} px, not smaller than its sat amount`);
+            else stacked++;
+          }
+          continue;
+        }
+        // On its label's first line: the nearest label before its cell in the row.
+        let label = (amount ?? cell).previousElementSibling;
+        while (label && !label.classList.contains('ledger-label')) label = label.previousElementSibling;
+        const labelTop = label ? textLines(label)[0] : undefined;
+        if (labelTop === undefined || Math.abs(labelTop - lines[0]) > half) out.push(`${name} does not stand on its label's first line`);
+      }
+      if (ledger.scrollWidth > ledger.clientWidth + 0.5) out.push(`the ledger is ${ledger.scrollWidth - ledger.clientWidth} px wider than the column`);
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      if (overflow > 0) out.push(`the page scrolls ${overflow} px sideways`);
+      restore.reverse().forEach((undo) => undo());
+      return { out, wrapped, stacked };
+    }, wideFiat ?? '');
+    expect(fit.out, `the ledger at ${width} px with a wide fiat figure`).toEqual([]);
+    // The probe is only evidence if the fiat amounts did stack, one under each
+    // sat amount of a main row (Commit, Reveal, the new cube, and Change or the
+    // leftover).
+    expect(fit.stacked, `fiat amounts under their sat amount at ${width} px`).toBeGreaterThanOrEqual(3);
+    // A picture of the stacked amounts, filled the same way and put back.
+    const ledgerLoc = page.getByTestId('mint-ledger');
+    await ledgerLoc.evaluate((ledger, fiatText) => {
+      ledger.classList.remove('ledger-no-fiat');
+      for (const cell of ledger.querySelectorAll<HTMLElement>('.ledger-fiat')) {
+        cell.dataset['text'] = cell.textContent ?? '';
+        cell.textContent = fiatText;
+      }
+    }, wideFiat ?? '');
+    await ledgerLoc.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${STATE_SHOTS}/form-ledger-wide-fiat-${width}.png` });
+    await ledgerLoc.evaluate((ledger) => {
+      ledger.classList.add('ledger-no-fiat');
+      for (const cell of ledger.querySelectorAll<HTMLElement>('.ledger-fiat')) {
+        cell.textContent = cell.dataset['text'] ?? '';
+        delete cell.dataset['text'];
+      }
+    });
+    console.log(`wide fiat at ${width} px: ${fit.stacked} stacked, ${fit.wrapped} labels on two lines`);
+  }
   await page.setViewportSize({ width: 1280, height: 900 });
   expect(await formColumnViolations(checkout, {
     leftEdge: LEFT_DETAILS, rightEdge: RIGHT_DETAILS, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin'],

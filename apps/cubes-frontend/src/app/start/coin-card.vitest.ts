@@ -4,9 +4,10 @@
  *         SDK's coinCardView computing the views from candidate coins of each kind
  * Faked:  nothing; the candidates are plain values in the shape the page passes
  * Proves: the rendered card shows exactly what coinCardView returns: the amount, the badge,
- *         the fee and outpoint line with the full outpoint in title, each content line with
- *         its link and title, the reason a coin cannot be picked, the status notes, and the
- *         radio checked and disabled as the view says
+ *         the fee line, the outpoint line with the full outpoint in title, each content line
+ *         with its link and title (a rune with its amount), the reason a coin cannot be
+ *         picked, each status note, the scan button's label, and the radio checked and
+ *         disabled as the view says
  *
  * Load-bearing seam test: the SDK's own suite pins coinCardView's strings, and only this
  * spec pins that cubes renders them verbatim. A card that retypes, drops or reorders one
@@ -46,8 +47,15 @@ const views: { name: string; bucket: UtxoScanBucket; view: CoinCardView }[] = [
       {
         txid: RARE_TXID, vout: 0, value: 100_000, bucket: 'assets',
         assets: {
-          inscriptionIds: [INSCRIPTION], runeNames: [], catIds: [], cats: [], catSat: null,
+          inscriptionIds: [INSCRIPTION], catIds: [], cats: [], catSat: null,
           rareSat: { sat: '2500000000', block: 5, rarity: 'uncommon' },
+          // Three runes: divisibility 2, divisibility 0, and one whose balance
+          // could not be read, which says so instead of dropping the amount.
+          runeNames: ['UNCOMMON•GOODS', 'ZERO•DIV•RUNE', 'NO•BALANCE•RUNE'],
+          runeBalances: {
+            'UNCOMMON•GOODS': { amount: '100000', divisibility: 2, symbol: '@' },
+            'ZERO•DIV•RUNE': { amount: '7', divisibility: 0, symbol: null },
+          },
         },
         status: { confirmed: true },
       },
@@ -120,9 +128,10 @@ describe('CoinCard renders coinCardView verbatim', () => {
 
       expect(text(root.querySelector('[data-role="amount"]'))).toBe(view.amountLabel);
       expect(text(root.querySelector('[data-role="badge"]'))).toBe(view.badge);
-      const meta = root.querySelector('[data-role="meta"]');
-      expect(text(meta)).toBe(view.metaLine);
-      expect(meta?.getAttribute('title')).toBe(view.outpointTitle);
+      expect(text(root.querySelector('[data-role="fee"]'))).toBe(view.feeLine);
+      const outpointLine = root.querySelector('[data-role="outpoint"]');
+      expect(text(outpointLine)).toBe(view.outpointLine);
+      expect(outpointLine?.getAttribute('title')).toBe(view.outpointTitle);
 
       const lines = [...root.querySelectorAll('[data-role="content"]')].map((line) => {
         const target = line.querySelector('a, span');
@@ -136,6 +145,7 @@ describe('CoinCard renders coinCardView verbatim', () => {
 
       expect(text(root.querySelector('[data-role="disabled-reason"]'))).toBe(view.disabledReason);
       expect([...root.querySelectorAll('[data-role="note"]')].map(text)).toEqual(view.statusNotes);
+      expect(text(root.querySelector('[data-role="scan"]'))).toBe(view.scanAction?.label ?? null);
       expect(radio.checked).toBe(view.picked);
       expect(radio.disabled).toBe(view.disabledReason !== null);
     });
@@ -152,6 +162,18 @@ describe('CoinCard renders coinCardView verbatim', () => {
     expect(views.some((v) => v.view.contentLines.some((l) => l.href !== null))).toBe(true);
     expect(views.some((v) => v.view.contentLines.some((l) => l.href === null))).toBe(true);
     expect(views.some((v) => v.view.picked)).toBe(true);
-    expect(views.some((v) => v.view.metaLine.includes('including'))).toBe(true);
+    expect(views.some((v) => v.view.feeLine?.includes('including'))).toBe(true);
+    expect(views.some((v) => v.view.feeLine === null)).toBe(true);
+    expect(views.some((v) => v.view.scanAction?.label === 'Check')).toBe(true);
+    expect(views.some((v) => v.view.scanAction?.label === 'Check again')).toBe(true);
+    // A rune line carries the amount this coin holds, at divisibility 2 and 0,
+    // and says so when the amount could not be read.
+    const runeLines = views.flatMap((v) => v.view.contentLines.map((l) => l.text)).filter((t) => t.startsWith('Rune '));
+    expect(runeLines).toEqual([
+      // ord writes a pile without group separators (`Display for Pile`).
+      'Rune UNCOMMON•GOODS\u00a01000\u00a0@',
+      'Rune ZERO•DIV•RUNE\u00a07\u00a0¤',
+      'Rune NO•BALANCE•RUNE, amount unknown',
+    ]);
   });
 });

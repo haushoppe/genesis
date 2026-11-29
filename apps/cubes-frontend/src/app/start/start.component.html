@@ -390,12 +390,13 @@
            PROCEEDS. Enabled is not permission to bury it. Every line describes
            the RESOLVED coin, so an explicit pick is named rather than the coin
            we would have chosen. -->
-      @if (fundingAssetNotice()) {
+      @if (noticeView(); as notice) {
+        <!-- Every string the SDK's fundingNoticeView: heading, the coin's
+             assets as its card shows them, where they go, the wallet's layout. -->
         <div class="alert alert-warning form-notice" role="alert" data-testid="mint-asset-notice">
-          <strong>This payment uses a coin that carries assets</strong>
-          <!-- The SDK's lines (coinAssetLines), the ones the coin's card shows. -->
+          <strong data-testid="mint-asset-notice-heading">{{ notice.heading }}</strong>
           <ul class="form-notice-list" data-testid="mint-asset-notice-list">
-            @for (line of noticeLines(); track line.text) {
+            @for (line of notice.assetLines; track line.text) {
               <li>
                 @if (line.href; as href) {
                   <a [href]="href" target="_blank" rel="noopener" data-testid="mint-asset-notice-item" [attr.title]="line.title">{{ line.text }}</a>
@@ -407,8 +408,11 @@
           </ul>
           <!-- Where an asset goes depends on its offset in the coin: the sat
                at offset 0 rides the commit into the reveal output, the new
-               cube, others land in change or in the fee. The family wording. -->
-          <p data-testid="mint-asset-notice-destination">They leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
+               cube, others land in change or in the fee. -->
+          <p data-testid="mint-asset-notice-destination">{{ notice.sentence }}</p>
+          @if (notice.layoutLine; as layout) {
+            <p class="form-muted" data-testid="mint-asset-notice-layout">{{ layout }}</p>
+          }
           <!-- Only while the list is closed: with it open just above, the link
                would open nothing new. -->
           @if (!coinListOpen()) {

@@ -8,13 +8,13 @@ import {
   AUTO_SCAN_MAX_VALUE_SAT,
   BITCOIN_MIN_RELAY_FEE_SAT_PER_VBYTE,
   Cat21Service,
-  CoinCardContentLine,
-  coinAssetLines,
   coinCardView,
   CoinCardView,
   COIN_LIST_ARIA_LABEL,
   COIN_LIST_TITLE,
   CONNECT_PANEL_HEADING,
+  fundingNoticeView,
+  FundingNoticeView,
   InscribeMintOrchestrator,
   InscribePreview,
   InscribeRevealPendingError,
@@ -656,13 +656,21 @@ export class StartComponent {
   protected readonly fundingAssetNotice = computed(() => this.fundingPanel().kind === 'notice');
 
   /**
-   * What that coin carries, one line per asset in the SDK's words
-   * (`coinAssetLines`), the same lines its card shows.
+   * The notice box for that coin, every string the SDK's (`fundingNoticeView`):
+   * the heading, one line per asset as its card shows them (a rune with the
+   * amount this coin holds), the sentence on where the assets go, and the
+   * line on the wallet's address layout. Null when there is no notice.
    */
-  protected readonly noticeLines = computed<CoinCardContentLine[]>(() => {
+  protected readonly noticeView = computed<FundingNoticeView | null>(() => {
     const panel = this.fundingPanel();
-    if (panel.kind !== 'notice' || !panel.assets) return [];
-    return coinAssetLines(panel.assets, { runeEtchingTxid: this.runeEtchingTxid });
+    if (panel.kind !== 'notice' || !panel.assets) return null;
+    return fundingNoticeView(
+      { bucket: 'assets', assets: panel.assets },
+      {
+        runeEtchingTxid: this.runeEtchingTxid,
+        topology: this.oneAddressWallet() ? 'one-address-for-everything' : 'separate-payment-address',
+      },
+    );
   });
 
   /** True when the SDK blocks the mint until the reader picks a coin. Surfaces the picker. */
@@ -859,7 +867,6 @@ export class StartComponent {
               vsize: row.simulation?.combinedVsize ?? null,
               absorbedSubDustSats: row.simulation?.commitAbsorbedSubDustSats ?? null,
             },
-            runeBalances: scan.kind === 'scanned-with-assets' ? scan.content.runes : null,
             runeEtchingTxid: this.runeEtchingTxid,
           },
         ),

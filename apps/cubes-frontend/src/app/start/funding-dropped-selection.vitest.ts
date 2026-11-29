@@ -337,7 +337,7 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
       // The coin spent instead is named by its card: the outpoint shortened in
       // the middle, the full outpoint one hover away.
       const card = component.coinCards().find((c) => c.view.picked)?.view;
-      expect(card?.metaLine.endsWith(`${shortenIdentifier(SMALL.txid)}:${SMALL.vout}`)).toBe(true);
+      expect(card?.outpointLine).toBe(`${shortenIdentifier(SMALL.txid)}:${SMALL.vout}`);
       expect(card?.outpointTitle).toBe(outpoint(SMALL));
     });
   });

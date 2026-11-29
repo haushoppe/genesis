@@ -12,7 +12,7 @@ import { test, expect, Browser, Page } from '@playwright/test';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { randomBytes } from '@noble/hashes/utils';
-import { shortenIdentifier } from 'ordpool-sdk';
+import { formatRunePile, shortenIdentifier } from 'ordpool-sdk';
 
 import {
   connectWatchOnly,
@@ -26,6 +26,7 @@ import {
 } from '../regtest-helpers';
 import {
   getOrdInscription,
+  getStockOrdOutput,
   makeWatchOnlyTestAccount,
   seedDirtyCoin,
   type DirtyCoinAsset,
@@ -93,6 +94,18 @@ for (const asset of ASSETS) {
 
   // The ONLY coin. No clean coin anywhere, which is what forces the decision.
   const dirty = await seedDirtyCoin({ asset, address, valueSats: DIRTY_SATS });
+
+  // For the rune: the line a reader must see, built from what the stock ord
+  // itself reports for this coin (the rune's balance on it, divisibility 2 as
+  // seedRuneCoin etches it), so the expectation does not come from the code
+  // under test.
+  let runeLine = '';
+  if (asset === 'rune') {
+    const balance = (await getStockOrdOutput(`${dirty.txid}:${dirty.vout}`)).runes?.[dirty.assetId];
+    if (!balance) throw new Error(`stock ord reports no ${dirty.assetId} on ${dirty.txid}:${dirty.vout}`);
+    expect(balance.divisibility).toBeGreaterThan(0);
+    runeLine = `Rune ${dirty.assetId} ${formatRunePile({ amount: BigInt(balance.amount), divisibility: balance.divisibility, symbol: balance.symbol })}`;
+  }
   await waitForElectrsSync(mineBlocks(1));
 
   const context = await browser.newContext();
@@ -162,13 +175,16 @@ for (const asset of ASSETS) {
     await expect(picker).toContainText(`Cat #${number}`);
     await expect(picker.locator(`a[href$="/cat/${number}"]`)).toHaveCount(1);
   } else if (asset === 'rune') {
-    await expect(picker).toContainText(dirty.assetId);
+    // The rune and how much of it this coin holds, as ord renders the pile.
+    // The amount is read from the stock ord's own /output answer, not from
+    // the code under test.
+    await expect(picker).toContainText(runeLine);
   } else if (asset === 'rareSat') {
     // The SDK's line names rarity and block; the sat number that identifies
     // it is in the title and in the link to its sat page.
-    await expect(picker).toContainText(/Rare sat · /);
+    await expect(picker).toContainText(/sat from block\u00a0\d+/);
     await expect(picker.locator(`a[href$="/sat/${dirty.assetId}"]`)).toHaveCount(1);
-    await expect(picker.locator(`[title*="sat ${dirty.assetId} "]`)).toHaveCount(1);
+    await expect(picker.locator(`[title*="sat\u00a0${dirty.assetId}\u00a0from"]`)).toHaveCount(1);
   } else {
     // An inscription id is shortened the family's way (the SDK's
     // shortenIdentifier), the full id in title.
@@ -177,14 +193,16 @@ for (const asset of ASSETS) {
   }
 
   // THE FEE LINE. Per-coin cost is a consequence of picking that coin exactly
-  // as its assets are, so it belongs on the card: the SDK's meta line, the fee
-  // in the family amount shape and the coin's outpoint after it, the full
-  // outpoint in title.
+  // as its assets are, so it belongs on the card: the SDK's fee line in the
+  // family amount shape, and under it the coin's outpoint, the full outpoint
+  // in title.
   if (asset === 'inscription') {
-    const meta = page.locator('[data-testid^="mint-row-meta-"]').first();
-    await expect(meta).toBeVisible();
-    await expect(meta).toHaveText(/^Fee[ \u00a0]\d{1,3}([ \u00a0]\d{3})*[ \u00a0]sat(, including[ \u00a0]\d{1,3}([ \u00a0]\d{3})*[ \u00a0]sat of change too small to send back)? · [0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
-    await expect(meta).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
+    const fee = page.locator('[data-testid^="mint-row-fee-"]').first();
+    await expect(fee).toBeVisible();
+    await expect(fee).toHaveText(/^Fee\u00a0\d{1,3}(\u00a0\d{3})*\u00a0sat(, including\u00a0\d{1,3}(\u00a0\d{3})*\u00a0sat of change too small to send back)?$/);
+    const outpointLine = page.locator('[data-testid^="mint-row-outpoint-"]').first();
+    await expect(outpointLine).toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
+    await expect(outpointLine).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   }
 
   // The EXPERT state: the reader overrides the block by picking the coin the
@@ -206,6 +224,17 @@ for (const asset of ASSETS) {
       path: path.resolve(STATE_SHOTS, 'funding-expert-picked.png'),
     });
     await stateShots(page, page.locator('[data-testid="mint-asset-notice"]'), 'funding-expert-picked');
+  }
+
+  // The rune coin picked deliberately: the notice names the rune with the
+  // amount this coin holds, the same line as its card.
+  if (asset === 'rune') {
+    await page.locator('[data-testid="mint-expert-details"] label.coin-card')
+      .filter({ has: page.locator('.coin-card-asset') }).first()
+      .locator('input[type="radio"]').check();
+    const notice = page.getByTestId('mint-asset-notice');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText(runeLine);
   }
 
   if (asset === 'inscription') {

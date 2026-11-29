@@ -158,7 +158,7 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   await expect(page.locator('[data-testid^="mint-expert-row-"]').first()).toBeVisible();
 
   // The over-pay reads in the card's fee line, in the SDK's words.
-  const overpay = page.locator('[data-testid^="mint-row-meta-"]', { hasText: 'change too small to send back' }).first();
+  const overpay = page.locator('[data-testid^="mint-row-fee-"]', { hasText: 'change too small to send back' }).first();
   await expect(
     overpay,
     `a coin at ${bandSats} sat (measured requirement ${fundingRequirementSats} + half the ${floor}-sat dust floor) must land in the fold band`,

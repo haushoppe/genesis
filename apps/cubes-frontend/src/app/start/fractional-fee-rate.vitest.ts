@@ -319,16 +319,17 @@ describe('the cost line and Details carry fiat when a live rate is known', () =>
       if (!component.totalSpendLabel().includes('$')) throw new Error('rate not applied yet');
     }, { timeout: 4_000, interval: 25 });
 
-    expect(component.totalSpendLabel()).toMatch(/^\d[\d\u202f\u00a0 ]* sat \(~\$\d+\.\d{2}\)$/);
+    expect(component.totalSpendLabel()).toMatch(/^\d[\d\u202f\u00a0 ]*\u00a0sat \(~\$\d+\.\d{2}\)$/);
     // 546 sat at 60 000 USD/BTC is 0.3276 USD.
-    expect(component.money(546)).toBe('546 sat (~$0.33)');
+    // The number keeps its unit (U+00A0); the line may break before the fiat.
+    expect(component.money(546)).toBe('546\u00a0sat (~$0.33)');
   });
 
   it('shows sats only when no rate is known', async () => {
     stubNetwork();
     const { component } = startComponent(10, undefined);
     await mintReady(component);
-    expect(component.money(546)).toBe('546 sat');
+    expect(component.money(546)).toBe('546\u00a0sat');
   });
 });
 
@@ -408,7 +409,7 @@ describe('every number in the checkout is grouped the same way', () => {
     expect(total).toBeGreaterThan(999);
     // The cost line's sat figure is exactly what count() writes for it, so a
     // size, a weight or a coin value in Details reads with the same grouping.
-    expect(component.totalSpendLabel().startsWith(`${component.count(total)} sat`)).toBe(true);
+    expect(component.totalSpendLabel().startsWith(`${component.count(total)}\u00a0sat`)).toBe(true);
     // The separator the cost line groups with, applied to the relay limit.
     const group = component.totalSpendLabel().match(/^\d{1,3}(\D)\d{3}/)?.[1];
     expect(group).toBeDefined();

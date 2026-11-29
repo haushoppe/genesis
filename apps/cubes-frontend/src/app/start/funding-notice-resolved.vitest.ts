@@ -51,8 +51,9 @@ vi.mock('../../environments/environment', async () => {
 
 import {
   Cat21SdkConfig,
-  CoinCardContentLine,
   CoinCardView,
+  FundingNoticeView,
+  runeOutputFixture,
   Cat21Service,
   catOutputFixture,
   cleanOutputFixture,
@@ -184,7 +185,7 @@ interface StartView {
   fundingRecommendation(): InscribeSnapshot['fundingRecommendation'];
   effectiveFundingUtxo(): TxnOutput | null;
   fundingAssetNotice(): boolean;
-  noticeLines(): CoinCardContentLine[];
+  noticeView(): FundingNoticeView | null;
   fundingExpertCause(): ExpertRequiredCause | null;
   fundingScanning(): boolean;
   coinCards(): { row: { utxo: TxnOutput }; view: CoinCardView }[];
@@ -255,7 +256,7 @@ async function settled(component: StartView): Promise<void> {
 // The identifier each notice line names, in full: an inscription line shows its
 // id shortened and carries the whole id in `title`, which is what tells two
 // inscriptions apart. The shortened text is the SDK's (coinAssetLines).
-const labels = (component: StartView) => component.noticeLines().map((l) => l.title ?? l.text);
+const labels = (component: StartView) => (component.noticeView()?.assetLines ?? []).map((l) => l.title ?? l.text);
 
 /** Each card's badge by outpoint, which is what the picker marks. */
 const badges = (component: StartView) =>
@@ -331,7 +332,7 @@ describe('the funding notice describes the coin that will be spent', () => {
     expect(labels(component)).toEqual([BIG_INSCRIPTION]);
   });
 
-  it('marks ord\'s best fit in the picker while the mint is blocked, and checks the coin the reader picks', async () => {
+  it('marks ord\'s best fit in the picker while the mint is blocked, and drops the mark once the reader picks', async () => {
     stubNetwork(ONE_ADDRESS.payment, {
       small: inscribedOutputFixture(SMALL_INSCRIPTION),
       big: inscribedOutputFixture(BIG_INSCRIPTION),
@@ -347,16 +348,15 @@ describe('the funding notice describes the coin that will be spent', () => {
       [`${BIG.txid}:${BIG.vout}`]: null,
     });
 
-    // After a deliberate pick of the other coin the picked card is the checked
-    // one, and the best-fit coin keeps its mark: the SDK's coinCardView reads
-    // the badge from the recommendation alone, which stays expert-required.
+    // Once the reader picks, the picked card is the checked one and the
+    // best-fit mark goes away rather than sitting beside it on another row.
     component.pickUtxo(BIG);
     await vi.waitFor(() => {
       TestBed.tick();
       if (component.effectiveFundingUtxo()?.txid !== BIG.txid) throw new Error('pick not resolved yet');
     }, { timeout: 5_000, interval: 25 });
     expect(badges(component)).toEqual({
-      [`${SMALL.txid}:${SMALL.vout}`]: 'Best fit, not picked',
+      [`${SMALL.txid}:${SMALL.vout}`]: null,
       [`${BIG.txid}:${BIG.vout}`]: null,
     });
     expect(component.coinCards().map((c) => [c.view.outpoint, c.view.picked])).toEqual([
@@ -492,11 +492,11 @@ describe('the funding notice describes the coin that will be spent', () => {
       // behind a notice, which is where the reader has to recognise the cat.
       expect(component.fundingAssetNotice()).toBe(true);
       expect(component.effectiveFundingUtxo()).toMatchObject({ txid: SMALL.txid, vout: SMALL.vout });
-      const catFour = { text: 'Cat #4242', title: CAT_SMALL, href: 'https://cat21.space/cat/4242' };
-      expect(component.noticeLines()).toEqual([catFour]);
+      const catFour = { text: 'Cat\u00a0#4242', title: CAT_SMALL, href: 'https://cat21.space/cat/4242' };
+      expect(component.noticeView()?.assetLines).toEqual([catFour]);
       expect(pickerRowFor(component, SMALL)).toEqual([catFour]);
       // Cat #0 is a number too.
-      expect(pickerRowFor(component, BIG)).toEqual([{ text: 'Cat #0', title: CAT_BIG, href: 'https://cat21.space/cat/0' }]);
+      expect(pickerRowFor(component, BIG)).toEqual([{ text: 'Cat\u00a0#0', title: CAT_BIG, href: 'https://cat21.space/cat/0' }]);
     });
 
     it('without it, the cat is still listed, the way it reads without a number', async () => {
@@ -512,10 +512,43 @@ describe('the funding notice describes the coin that will be spent', () => {
       expect(component.fundingAssetNotice()).toBe(true);
       // catOutputFixture's cats ride the first sat of its range. The notice
       // and the picker row read two sources and show the same link.
-      const unnumbered = { text: `Cat ${shortenIdentifier(CAT_SMALL)}`, title: CAT_SMALL, href: 'https://cat21.space/sat/1002000000001' };
-      expect(component.noticeLines()).toEqual([unnumbered]);
+      const unnumbered = { text: `Cat\u00a0${shortenIdentifier(CAT_SMALL)}`, title: CAT_SMALL, href: 'https://cat21.space/sat/1002000000001' };
+      expect(component.noticeView()?.assetLines).toEqual([unnumbered]);
       expect(pickerRowFor(component, SMALL)).toEqual([unnumbered]);
     });
+  });
+
+  /**
+   * The seam for rune amounts: ord's `/output` carries each rune's balance,
+   * the SDK reads it onto the coin's assets, and both the card and the notice
+   * name how much of the rune this coin holds (HQ FORM-CONCEPT.md, "The coin
+   * list"). At divisibility 2 (the SDK fixture, ord's shape) and at 0.
+   */
+  describe('a rune is named with the amount this coin holds, in the card and the notice', () => {
+    const RUNE = 'ORDPOOL•TEST•RUNE';
+    const withRune = (balance: { amount: number; divisibility: number; symbol: string }) => {
+      const fixture = runeOutputFixture(RUNE);
+      return { ...fixture, ord: { ...fixture.ord, runes: { [RUNE]: balance } } };
+    };
+    const cases = [
+      { name: 'divisibility 2', balance: { amount: 1000, divisibility: 2, symbol: '@' }, line: `Rune ${RUNE}\u00a010\u00a0@` },
+      { name: 'divisibility 0', balance: { amount: 7, divisibility: 0, symbol: '¤' }, line: `Rune ${RUNE}\u00a07\u00a0¤` },
+    ];
+    for (const { name, balance, line } of cases) {
+      it(name, async () => {
+        stubNetwork(SEPARATE.payment, { small: withRune(balance), big: inscribedOutputFixture(BIG_INSCRIPTION) });
+        const component = startComponent(SEPARATE);
+        await settled(component);
+
+        // No clean coin, a separate payment address: the rune coin is spent
+        // behind the notice, which has to say how much of the rune it carries.
+        expect(component.fundingAssetNotice()).toBe(true);
+        expect(component.effectiveFundingUtxo()).toMatchObject({ txid: SMALL.txid, vout: SMALL.vout });
+        expect(component.noticeView()?.assetLines.map((l) => l.text)).toEqual([line]);
+        const card = component.coinCards().find((c) => c.view.outpoint === outpoint(SMALL));
+        expect(card?.view.contentLines.map((l) => l.text)).toEqual([line]);
+      });
+    }
   });
 
   it('reports the scan rather than an empty wallet while the coins are being checked', async () => {

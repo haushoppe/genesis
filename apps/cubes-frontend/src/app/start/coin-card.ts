@@ -3,8 +3,8 @@ import type { CoinCardView, UtxoScanBucket } from 'ordpool-sdk';
 
 /**
  * One card of the coin list (HQ FORM-CONCEPT.md, "The coin list"). Every
- * string on it is the SDK's `coinCardView`, rendered verbatim; this component
- * owns the layout, the radio and the scan action only. A coin is unpickable
+ * string on it is the SDK's `coinCardView`, rendered verbatim, the scan
+ * button's label too; this component owns the layout and the radio only. A coin is unpickable
  * only when it cannot pay for the mint (`disabledReason`); a coin of unchecked
  * or unnamed content stays pickable, a deliberate pick being the way out of
  * the expert-required stop. What the coin carries is its one signal, in the
@@ -30,7 +30,10 @@ import type { CoinCardView, UtxoScanBucket } from 'ordpool-sdk';
             <span class="form-small form-muted" data-role="badge" [attr.data-testid]="'mint-row-badge-' + index()">{{ badge }}</span>
           }
         </span>
-        <span class="coin-card-meta" data-role="meta" [attr.data-testid]="'mint-row-meta-' + index()" [title]="view().outpointTitle">{{ view().metaLine }}</span>
+        @if (view().feeLine; as fee) {
+          <span class="coin-card-meta" data-role="fee" [attr.data-testid]="'mint-row-fee-' + index()">{{ fee }}</span>
+        }
+        <span class="coin-card-meta" data-role="outpoint" [attr.data-testid]="'mint-row-outpoint-' + index()" [title]="view().outpointTitle">{{ view().outpointLine }}</span>
         <span class="coin-card-meta" [attr.data-testid]="'mint-expert-assets-' + index()">
           @for (line of view().contentLines; track line.text) {
             <span data-role="content" [class.coin-card-asset]="bucket() === 'assets'">
@@ -45,17 +48,16 @@ import type { CoinCardView, UtxoScanBucket } from 'ordpool-sdk';
         @if (view().disabledReason; as reason) {
           <span class="coin-card-meta" data-role="disabled-reason" [attr.data-testid]="'mint-row-unavailable-' + index()">{{ reason }}</span>
         }
-        @if (view().statusNotes.length > 0 || canScan()) {
-          <span class="coin-card-meta" [attr.data-testid]="'mint-row-status-' + index()">
-            @for (note of view().statusNotes; track note; let last = $last) {
-              <span data-role="note">{{ note }}</span>@if (!last) {<span>, </span>}
-            }
-            @if (canScan()) {
-              <!-- The one action a card has besides its radio: ask the scan
-                   (again) what this coin carries. -->
-              <button type="button" class="form-link coin-card-action" [attr.data-testid]="'mint-row-scan-' + index()"
-                      (click)="scan.emit(); $event.preventDefault()">{{ bucket() === 'failed' ? 'Retry scan' : 'Scan' }}</button>
-            }
+        <!-- Each status note on its own line, never joined by a glyph. -->
+        @for (note of view().statusNotes; track note) {
+          <span class="coin-card-meta" data-role="note">{{ note }}</span>
+        }
+        @if (view().scanAction; as action) {
+          <!-- The one action a card has besides its radio: ask the scan
+               (again) what this coin carries. -->
+          <span class="coin-card-meta">
+            <button type="button" class="form-link" data-role="scan" [attr.data-testid]="'mint-row-scan-' + index()"
+                    (click)="scan.emit(); $event.preventDefault()">{{ action.label }}</button>
           </span>
         }
       </span>
@@ -66,12 +68,8 @@ export class CoinCard {
   readonly view = input.required<CoinCardView>();
   /** The card's place in the list, for its test ids. */
   readonly index = input.required<number>();
-  /** The coin's scan bucket: the content line's colour and whether a scan can be asked for. */
+  /** The coin's scan bucket: the content line takes the attention colour only for assets. */
   readonly bucket = input.required<UtxoScanBucket>();
   readonly pick = output<void>();
   readonly scan = output<void>();
-
-  protected canScan(): boolean {
-    return this.bucket() === 'failed' || this.bucket() === 'unscanned';
-  }
 }

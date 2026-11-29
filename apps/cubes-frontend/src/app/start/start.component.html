@@ -222,7 +222,6 @@
             @for (tier of feeTiers; track tier.testId) {
               <button type="button" class="fee-bar-segment"
                       [attr.data-testid]="tier.testId"
-                      [title]="tier.title"
                       [class.active]="mintFormData().feeRate === fees[tier.key]"
                       [attr.aria-pressed]="mintFormData().feeRate === fees[tier.key]"
                       (click)="setFeePreset(fees[tier.key])">
@@ -312,7 +311,7 @@
                         <span class="ledger-value" data-testid="mint-found-funds-change">{{ sat(preview.changeSats) }}</span>
                         <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-change-fiat">{{ fiat(preview.changeSats) }}</span>
                       } @else {
-                        <span class="ledger-label" title="Too small to keep, so the miners take it">Below dust, to the miners</span>
+                        <span class="ledger-label" title="Too small to keep, so the miners take it" data-testid="mint-dust-fold-label">{{ ledgerLabels.leftoverToMiners }}</span>
                         <span class="ledger-value" data-testid="mint-found-funds-dust-fold">{{ sat(preview.absorbedSubDustSats) }}</span>
                         <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-dust-fold-fiat">{{ fiat(preview.absorbedSubDustSats) }}</span>
                       }

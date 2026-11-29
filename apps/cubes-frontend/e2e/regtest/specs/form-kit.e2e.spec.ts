@@ -22,7 +22,7 @@ import {
   installContextErrorGuard,
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
-import { LEDGER_LABELS } from 'ordpool-sdk';
+import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
 import { connectDialogViolations, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
@@ -145,6 +145,8 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await expect(page.getByTestId('mint-total-cost')).toBeVisible();
   await expect(page.getByTestId('mint-btn')).toBeEnabled();
   await stateShots(page, checkout, 'form-clean');
+  // The fee strip names its tiers with the SDK's words, slowest first.
+  await expect(page.getByTestId('mint-fee-bar').locator('.fee-bar-label')).toHaveText(FEE_TIER_LABELS.map((tier) => tier.label));
   const clean = { leftEdge: LEFT_CLEAN, rightEdge: RIGHT_CLEAN, required: REQUIRED_CLEAN };
   expect(await formColumnViolations(checkout, clean)).toEqual([]);
 
@@ -177,9 +179,14 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   // At phone width too, "Paid from" is one line (the outpoint and "Change"
   // share a baseline) and no ledger value runs out of its cell: the edge
   // checks measure boxes, and text spilling out of a box is not a box moving.
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const width of [390, 1280]) {
-    if (width === 1280) await page.setViewportSize({ width: 1280, height: 900 });
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    // No sideways scroll, and the ledger's box stands on the column's edges.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `sideways scroll at ${width} px`).toBe(0);
+    const column = await checkout.boundingBox();
+    const ledgerBox = await page.getByTestId('mint-ledger').boundingBox();
+    expect(column && ledgerBox && Math.abs(ledgerBox.x - column.x), `the ledger's left edge at ${width} px`).toBeLessThanOrEqual(0.5);
+    expect(column && ledgerBox && Math.abs(ledgerBox.x + ledgerBox.width - (column.x + column.width)), `the ledger's right edge at ${width} px`).toBeLessThanOrEqual(0.5);
     const source = await page.getByTestId('mint-found-funds-source').boundingBox();
     const change = await page.getByTestId('mint-change-coin').boundingBox();
     // One line: the two boxes overlap vertically by more than half the smaller
@@ -202,7 +209,7 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
       }));
     expect(cells, `ledger rows not on one line at ${width} px`).toEqual([]);
     // The vB column only from 576 px up (HQ FORM-CONCEPT.md, as ordpool.space).
-    if (width === 390) await expect(page.getByTestId('mint-found-funds-commit-vsize')).toBeHidden();
+    if (width < 576) await expect(page.getByTestId('mint-found-funds-commit-vsize')).toBeHidden();
     else await expect(page.getByTestId('mint-found-funds-commit-vsize')).toBeVisible();
     expect(await numberBreaks(checkout), `a number broke from its unit at ${width} px`).toEqual([]);
     if (width === 390) {
@@ -229,6 +236,53 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     const paid = await page.getByTestId('mint-paid-from').boundingBox();
     expect(ledger && paid && paid.x + paid.width - (ledger.x + ledger.width), `Paid from at ${width} px runs past the ledger's right edge`).toBeLessThanOrEqual(0.5);
   }
+  // A rate makes a fiat column, and at 320 px a wide one leaves the labels too
+  // little room: the label breaks between words, every amount stays whole on
+  // the label's first line, and nothing runs past the column. Regtest has no
+  // rate, so the fiat cells are filled here with a wide figure.
+  await page.setViewportSize({ width: 320, height: 844 });
+  const wideFiat = formatFiatAmount(1_993_704, 100_000_000, { currency: 'USD' });
+  expect(wideFiat).not.toBeNull();
+  const fit = await page.getByTestId('mint-ledger').evaluate((ledger, fiatText) => {
+    const restore: (() => void)[] = [];
+    ledger.classList.remove('ledger-no-fiat');
+    restore.push(() => ledger.classList.add('ledger-no-fiat'));
+    for (const cell of ledger.querySelectorAll<HTMLElement>('.ledger-fiat')) {
+      const text = cell.textContent;
+      cell.textContent = fiatText;
+      restore.push(() => { cell.textContent = text; });
+    }
+    const out: string[] = [];
+    const cells = [...ledger.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')];
+    let wrapped = 0;
+    for (const cell of cells) {
+      const name = cell.getAttribute('data-testid') ?? (cell.textContent ?? '').trim();
+      const lineHeight = parseFloat(getComputedStyle(cell).lineHeight);
+      const r = cell.getBoundingClientRect();
+      if (r.width === 0) continue;
+      if (cell.scrollWidth > cell.clientWidth + 0.5) out.push(`${name} is ${cell.scrollWidth} px in a ${cell.clientWidth} px cell`);
+      const lines = Math.round(r.height / lineHeight);
+      if (cell.classList.contains('ledger-value')) {
+        if (r.height > lineHeight * 1.5) out.push(`${name} breaks onto a second line`);
+        // On the first line of its row: its top is the row's top.
+        const label = cell.parentElement?.classList.contains('ledger-row')
+          ? cell.parentElement.querySelector('.ledger-label')
+          : [...cells].filter((c) => c.classList.contains('ledger-label') && Math.abs(c.getBoundingClientRect().top - r.top) < lineHeight).at(0);
+        if (!label) out.push(`${name} does not stand on its label's first line`);
+      } else if (lines > 1) {
+        wrapped++;
+      }
+    }
+    if (ledger.scrollWidth > ledger.clientWidth + 0.5) out.push(`the ledger is ${ledger.scrollWidth - ledger.clientWidth} px wider than the column`);
+    const overflow = document.documentElement.scrollWidth - window.innerWidth;
+    if (overflow > 0) out.push(`the page scrolls ${overflow} px sideways`);
+    restore.reverse().forEach((undo) => undo());
+    return { out, wrapped };
+  }, wideFiat ?? '');
+  expect(fit.out, 'the ledger at 320 px with a wide fiat column').toEqual([]);
+  // The probe is only evidence if the labels did have to give way.
+  expect(fit.wrapped, 'no label had to break at 320 px with a wide fiat column').toBeGreaterThan(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
   expect(await formColumnViolations(checkout, {
     leftEdge: LEFT_DETAILS, rightEdge: RIGHT_DETAILS, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin'],
   })).toEqual([]);

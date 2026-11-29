@@ -314,10 +314,9 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   // Interior-content assertions. The #61662 bug lets Angular mount a
   // container div but leave every interior binding empty. `toBeVisible` on
   // the outer div isn't enough; we prove the numbers inside rendered.
-  await expect(cubes.locator('[data-testid="fee-tier-eco"]')).toContainText(/Eco \d+/);
-  await expect(cubes.locator('[data-testid="fee-tier-hour"]')).toContainText(/Hour \d+/);
-  await expect(cubes.locator('[data-testid="fee-tier-half"]')).toContainText(/Half \d+/);
-  await expect(cubes.locator('[data-testid="fee-tier-fast"]')).toContainText(/Fast \d+/);
+  for (const [testId, label] of [['fee-tier-eco', 'No priority'], ['fee-tier-hour', 'Low'], ['fee-tier-half', 'Medium'], ['fee-tier-fast', 'High']]) {
+    await expect(cubes.locator(`[data-testid="${testId}"]`)).toContainText(new RegExp(`^${label} \\d+$`));
+  }
   // The breakdown sits behind "Details", which exists once a coin is resolved.
   await openDetails(cubes, 'mint-advanced');
   // The funding outpoint shortened in the middle, the full outpoint in title.

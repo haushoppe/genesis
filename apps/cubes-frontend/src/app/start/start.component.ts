@@ -26,9 +26,10 @@ import {
   InscribeSnapshot,
   InscribeUtxoSimulation,
   InscribeWalletContext,
+  FEE_TIER_LABELS,
+  FeeTierLabel,
   LEDGER_LABELS,
   Network,
-  RecommendedFees,
   SimulateInscribeFeesResult,
   TxnOutput,
   UtxoAssetDetail,
@@ -182,20 +183,16 @@ export interface PickerRow {
   bucket: UtxoScanBucket;
 }
 
-/** One preset button next to the fee-rate input. */
-interface FeeTier {
-  testId: string;
-  label: string;
-  title: string;
-  key: keyof RecommendedFees;
-}
+/** The test id of each fee-strip tier, keyed by the recommendation it reads. */
+const FEE_TIER_TEST_IDS: Readonly<Record<FeeTierLabel['key'], string>> = {
+  economyFee: 'fee-tier-eco',
+  hourFee: 'fee-tier-hour',
+  halfHourFee: 'fee-tier-half',
+  fastestFee: 'fee-tier-fast',
+};
 
-const FEE_TIERS: readonly FeeTier[] = [
-  { testId: 'fee-tier-eco',  label: 'Eco',  title: 'Economy',    key: 'economyFee'  },
-  { testId: 'fee-tier-hour', label: 'Hour', title: '~1h',        key: 'hourFee'     },
-  { testId: 'fee-tier-half', label: 'Half', title: '~30min',     key: 'halfHourFee' },
-  { testId: 'fee-tier-fast', label: 'Fast', title: 'Next block', key: 'fastestFee'  },
-];
+/** The preset buttons next to the fee-rate input: the SDK's tiers and words, slowest first. */
+const FEE_TIERS = FEE_TIER_LABELS.map((tier) => ({ ...tier, testId: FEE_TIER_TEST_IDS[tier.key] }));
 
 /** Resolve the scan state for a UTXO's outpoint, defaulting to 'not-scanned'. */
 function scanForUtxo(

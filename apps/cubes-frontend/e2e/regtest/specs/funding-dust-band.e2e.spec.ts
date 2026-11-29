@@ -13,6 +13,7 @@ import { randomBytes } from '@noble/hashes/utils';
 import {
   changeDustFloor,
   formatSatAmount,
+  LEDGER_LABELS,
   getDummyKeypair,
   Network,
   prepareInscribeFundingInput,
@@ -170,6 +171,13 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   const folded = Math.floor(floor / 2);
   await expect(overpay).toContainText(`including ${formatSatAmount(folded)} of change too small to send back`);
   await stateShots(page, overpay, 'funding-dust-band');
+
+  // Picked, the coin's fold is its own ledger row, named with the SDK's label
+  // and carrying the same amount the card's fee line names.
+  await page.locator('[data-testid^="mint-expert-row-"]', { has: page.locator('[data-testid^="mint-row-fee-"]', { hasText: 'change too small to send back' }) })
+    .first().locator('input[type="radio"]').check();
+  await expect(page.getByTestId('mint-dust-fold-label')).toHaveText(LEDGER_LABELS.leftoverToMiners);
+  await expect(page.getByTestId('mint-found-funds-dust-fold')).toHaveText(formatSatAmount(folded));
 
   errorGuard.assertClean();
   await context.close();

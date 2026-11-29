@@ -172,7 +172,9 @@
 .ledger {
   display: grid;
   // Label, sat, fiat, vB. The label takes the slack so the numbers sit in
-  // their columns against the right edge; every cell stays on one line.
+  // their columns against the right edge. A row stays on one line where the
+  // column holds it; where it does not, the label breaks between words and
+  // the amounts stay whole on its first line (HQ FORM-CONCEPT.md, "Cost line").
   grid-template-columns: minmax(0, 1fr) max-content max-content max-content;
   column-gap: var(--form-gap-sm);
   row-gap: 0;
@@ -182,7 +184,6 @@
 
 .ledger-label {
   color: var(--bs-secondary-color);
-  white-space: nowrap;
 }
 
 .ledger-value {
@@ -196,6 +197,15 @@
   justify-content: space-between;
   align-items: baseline;
   gap: var(--form-gap-sm);
+
+  // The label gives way, the value keeps its width.
+  > .ledger-label {
+    min-width: 0;
+  }
+
+  > .ledger-value {
+    flex-shrink: 0;
+  }
 }
 
 // A value that stays on one line: "Paid from" is the outpoint and "Change".

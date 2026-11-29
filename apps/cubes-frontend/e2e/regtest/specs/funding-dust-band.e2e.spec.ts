@@ -197,6 +197,7 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   expect(await leftoverSubLineViolations(page)).toEqual([]);
   const { parts, total } = await ledgerSum(page);
   expect(Object.values(parts).reduce((a, b) => a + b, 0), `${JSON.stringify(parts)} against You pay ${total}`).toBe(total);
+  await stateShots(page, page.getByTestId('mint-ledger'), 'funding-dust-band-ledger');
 
   errorGuard.assertClean();
   await context.close();

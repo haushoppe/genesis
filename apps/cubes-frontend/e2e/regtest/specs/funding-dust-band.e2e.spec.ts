@@ -42,7 +42,7 @@ import {
   RENDERABLE_SIDE_IDS,
   stateShots,
 } from '../regtest-helpers';
-import { ledgerSum, leftoverSubLineViolations } from '../form-alignment';
+import { ledgerSizeViolations, ledgerSum, leftoverSubLineViolations } from '../form-alignment';
 
 /**
  * The THIRD funding state: a coin that can fund AND over-pays.
@@ -195,6 +195,8 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   // without it.
   await openDetails(page, 'mint-advanced');
   expect(await leftoverSubLineViolations(page)).toEqual([]);
+  // The leftover is a sub-row in the small size, Commit and Reveal in body.
+  expect(await ledgerSizeViolations(page.getByTestId('mint-ledger'))).toEqual([]);
   const { parts, total } = await ledgerSum(page);
   expect(Object.values(parts).reduce((a, b) => a + b, 0), `${JSON.stringify(parts)} against You pay ${total}`).toBe(total);
   await stateShots(page, page.getByTestId('mint-ledger'), 'funding-dust-band-ledger');

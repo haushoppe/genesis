@@ -23,7 +23,7 @@ import {
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
 import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
-import { connectDialogViolations, feeStripReading, ledgerSum, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
+import { connectDialogViolations, feeStripReading, ledgerSum, formColumnViolations, ledgerSizeViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -272,6 +272,12 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     await ledgerEl.evaluate((el: HTMLElement) => { el.style.paddingRight = '4px'; });
     expect(await ledgerTextEdgeViolations(ledgerEl)).toContainEqual(expect.stringContaining('end 4.0 px before its right edge'));
     await ledgerEl.evaluate((el: HTMLElement) => { el.style.paddingRight = ''; });
+    // Main rows in body size, "Paid from" in small; and the check turns red
+    // when a main row is set in the small size.
+    expect(await ledgerSizeViolations(ledgerEl), `ledger sizes at ${width} px`).toEqual([]);
+    await page.getByTestId('mint-found-funds-commit-fee').evaluate((el: HTMLElement) => { el.style.fontSize = 'var(--form-text-small)'; });
+    expect(await ledgerSizeViolations(ledgerEl)).toContainEqual(expect.stringContaining('mint-found-funds-commit-fee is'));
+    await page.getByTestId('mint-found-funds-commit-fee').evaluate((el: HTMLElement) => { el.style.fontSize = ''; });
     const ledger = await ledgerEl.boundingBox();
     const paid = await page.getByTestId('mint-paid-from').boundingBox();
     expect(ledger && paid && paid.x + paid.width - (ledger.x + ledger.width), `Paid from at ${width} px runs past the ledger's right edge`).toBeLessThanOrEqual(0.5);

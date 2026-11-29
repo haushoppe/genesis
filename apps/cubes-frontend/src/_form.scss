@@ -186,7 +186,9 @@
   grid-template-columns: minmax(0, 1fr) max-content max-content max-content;
   column-gap: var(--form-gap-sm);
   row-gap: 0;
-  font-size: var(--form-text-small);
+  // Main rows (label and amount) in body size; sub-rows and "Paid from" in
+  // small and muted (HQ FORM-CONCEPT.md, "Three sizes").
+  font-size: var(--form-text-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -202,7 +204,7 @@
 // A part of the row above it, not a row of its own (the leftover inside the
 // commit fee): indented, smaller and muted, so the main rows add up.
 .ledger-sub {
-  font-size: 0.85em;
+  font-size: var(--form-text-small);
 }
 
 .ledger-label.ledger-sub {
@@ -267,6 +269,7 @@
 
 .ledger-wide {
   grid-column: 1 / -1;
+  font-size: var(--form-text-small);
 }
 
 // How much of the relay limit the reveal uses. A plain bar; the danger colour

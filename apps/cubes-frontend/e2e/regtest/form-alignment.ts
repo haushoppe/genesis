@@ -340,3 +340,40 @@ export async function leftoverSubLineViolations(page: Page): Promise<string[]> {
   if (!((await size(page.getByTestId('mint-found-funds-dust-fold'))) < (await size(page.getByTestId('mint-found-funds-commit-fee'))))) out.push('the leftover amount is not smaller than the commit fee');
   return out;
 }
+
+/**
+ * The ledger's type sizes: a main row (label and amount) in the form's body
+ * size, a sub-row (`.ledger-sub`) and the "Paid from" row (`.ledger-wide`) in
+ * its small size (HQ FORM-CONCEPT.md, "Three sizes"). Both sizes are read
+ * from the form's own tokens through a probe inside the ledger, so the check
+ * follows the stylesheet instead of a copied pixel value. Cells hidden by
+ * the layout (an empty fiat or vB column) are skipped.
+ */
+export async function ledgerSizeViolations(ledger: Locator): Promise<string[]> {
+  return ledger.evaluate((root) => {
+    const tokenPx = (token: string) => {
+      const probe = document.createElement('span');
+      probe.style.fontSize = `var(${token})`;
+      root.appendChild(probe);
+      const px = parseFloat(getComputedStyle(probe).fontSize);
+      probe.remove();
+      return px;
+    };
+    const body = tokenPx('--form-text-body');
+    const small = tokenPx('--form-text-small');
+    const out: string[] = [];
+    if (!(small < body)) out.push(`small ${small} px is not below body ${body} px`);
+    for (const el of root.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')) {
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || el.getClientRects().length === 0) continue;
+      const sub = el.classList.contains('ledger-sub') || el.closest('.ledger-wide') !== null;
+      const want = sub ? small : body;
+      const got = parseFloat(style.fontSize);
+      if (Math.abs(got - want) > 0.1) {
+        const name = el.getAttribute('data-testid') ?? el.textContent?.trim().slice(0, 30);
+        out.push(`${name} is ${got} px, the ${sub ? 'small' : 'body'} size is ${want} px`);
+      }
+    }
+    return out;
+  });
+}

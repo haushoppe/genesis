@@ -13,6 +13,7 @@ import {
   coinCardView,
   CoinCardView,
   COIN_LIST_ARIA_LABEL,
+  COIN_LIST_TITLE,
   CONNECT_PANEL_HEADING,
   InscribeMintOrchestrator,
   InscribePreview,
@@ -866,7 +867,8 @@ export class StartComponent {
     });
   });
 
-  /** The coin list's accessible group label, the SDK's. */
+  /** The coin list's small heading and its accessible group label, the SDK's. */
+  protected readonly coinListTitle = COIN_LIST_TITLE;
   protected readonly coinListAriaLabel = COIN_LIST_ARIA_LABEL;
 
   /**

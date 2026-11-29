@@ -38,7 +38,7 @@ const LEFT_CLEAN = [
   'mint-found-funds', 'mint-cost-note', 'mint-advanced-summary', 'mint-btn', 'mint-cancel',
 ];
 const LEFT_DETAILS = [...LEFT_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-reveal-weight-bar'];
-const LEFT_PICKER = [...LEFT_DETAILS, 'mint-expert-details', 'mint-expert-row-*'];
+const LEFT_PICKER = [...LEFT_DETAILS, 'mint-coin-list-title', 'mint-expert-details', 'mint-expert-row-*'];
 
 /** The pieces that end on its right edge: fields, the cost figure, the ledger, the cards, the button. */
 const RIGHT_CLEAN = ['mint-fee-bar', 'mint-fee-field', 'mint-cost-value', 'mint-btn'];
@@ -145,7 +145,7 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await expect(page.getByTestId('mint-row-value-0')).toHaveText(/^\d{1,3}( \d{3})* sat$/);
   await stateShots(page, page.getByTestId('mint-expert-details'), 'picker-open');
   expect(await formColumnViolations(checkout, {
-    leftEdge: LEFT_PICKER, rightEdge: RIGHT_PICKER, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin', 'mint-expert-row-*'],
+    leftEdge: LEFT_PICKER, rightEdge: RIGHT_PICKER, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin', 'mint-coin-list-title', 'mint-expert-row-*'],
   })).toEqual([]);
 
   errorGuard.assertClean();

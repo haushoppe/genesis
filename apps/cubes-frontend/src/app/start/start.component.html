@@ -242,7 +242,7 @@
            reveal (HQ FORM-CONCEPT.md, "Cost line"). Shown once the SDK has a
            safe funding coin (its content-clean auto-pick or the user's manual
            pick); on `expert-required` the coin list is surfaced instead. -->
-      @if (effectiveFundingUtxo() || fundingReconfirm() || droppedSelection() || revealVerdict()?.tooHeavy) {
+      @if (effectiveFundingUtxo() || fundingReconfirm() || revealVerdict()?.tooHeavy) {
         <div class="form-section" data-testid="mint-cost">
           @if (effectiveFundingUtxo()) {
             <div class="cost-line" data-testid="mint-found-funds">
@@ -260,11 +260,11 @@
           }
 
           <!-- Details: the breakdown and the coin it is paid from, on request.
-               Opens by itself when the SDK refused a click or replaced the
-               reader's pick: those say which coin is NOT being spent, and a
-               reason folded away is not a reason the reader was given. -->
+               Opens by itself when the SDK refused a click: the reason says
+               which coin is NOT being spent, and a reason folded away is not a
+               reason the reader was given. -->
           <details class="form-details" data-testid="mint-advanced"
-                   [attr.open]="fundingReconfirm() || droppedSelection() || revealVerdict()?.tooHeavy ? '' : null">
+                   [attr.open]="fundingReconfirm() || revealVerdict()?.tooHeavy ? '' : null">
             <summary data-testid="mint-advanced-summary">Details</summary>
             <div class="form-section">
               <!-- The SDK refused the click because the picked coin is gone or
@@ -279,13 +279,6 @@
                     confirm it, or pick another coin.
                   </p>
                 </div>
-              }
-
-              <!-- Above the breakdown: when the SDK resolves no coin there is
-                   no breakdown, and the reader still has to learn that the coin
-                   they chose is not used. -->
-              @if (droppedSelection(); as dropped) {
-                <app-funding-dropped-selection [dropped]="dropped" [replacement]="effectiveFundingUtxo()" />
               }
 
               <!-- The breakdown, in sats and fiat (HQ FORM-CONCEPT.md, "Cost
@@ -366,12 +359,24 @@
            Details or from the box's action, and by itself while the mint is
            blocked until the reader picks. What a coin carries is its one
            signal, in the attention colour; everything else is muted text. -->
-      @if (pickerRows().length > 0 && (coinListOpen() || fundingExpertRequired())) {
-        <div class="coin-list" role="radiogroup" [attr.aria-label]="coinListAriaLabel" data-testid="mint-expert-details">
-          @for (card of coinCards(); track card.view.outpoint; let idx = $index) {
-            <app-coin-card [view]="card.view" [index]="idx" [bucket]="card.row.bucket"
-                           (pick)="pickUtxo(card.row.utxo)" (scan)="scanUtxo(card.row.utxo)" />
+      <!-- The coin list (FORM-CONCEPT "The coin list"): its small heading,
+           the line saying the reader's pick was replaced when it was, then one
+           card per coin in the SDK's order. It opens from "Change" in Details
+           or from the box's action, and by itself while the mint is blocked
+           until the reader picks or the reader's pick was replaced, so the coin
+           spent instead is in view as the checked card. -->
+      @if (pickerRows().length > 0 && (coinListOpen() || fundingExpertRequired() || droppedSelection())) {
+        <div class="form-section" data-testid="mint-coin-list">
+          <p class="coin-list-title" data-testid="mint-coin-list-title">{{ coinListTitle }}</p>
+          @if (droppedSelection(); as dropped) {
+            <app-funding-dropped-selection [dropped]="dropped" />
           }
+          <div class="coin-list" role="radiogroup" [attr.aria-label]="coinListAriaLabel" data-testid="mint-expert-details">
+            @for (card of coinCards(); track card.view.outpoint; let idx = $index) {
+              <app-coin-card [view]="card.view" [index]="idx" [bucket]="card.row.bucket"
+                             (pick)="pickUtxo(card.row.utxo)" (scan)="scanUtxo(card.row.utxo)" />
+            }
+          </div>
         </div>
       }
 

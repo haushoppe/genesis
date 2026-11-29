@@ -1,0 +1,157 @@
+/**
+ * @test-kind unit (seam)
+ * Real:   CoinCard rendered with its template (TestBed, JIT), and the
+ *         SDK's coinCardView computing the views from candidate coins of each kind
+ * Faked:  nothing; the candidates are plain values in the shape the page passes
+ * Proves: the rendered card shows exactly what coinCardView returns: the amount, the badge,
+ *         the fee and outpoint line with the full outpoint in title, each content line with
+ *         its link and title, the reason a coin cannot be picked, the status notes, and the
+ *         radio checked and disabled as the view says
+ *
+ * Load-bearing seam test: the SDK's own suite pins coinCardView's strings, and only this
+ * spec pins that cubes renders them verbatim. A card that retypes, drops or reorders one
+ * of them is red here and green everywhere else.
+ */
+import { Input, provideZonelessChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CoinCardView, coinCardView, UtxoScanBucket } from 'ordpool-sdk';
+
+import { CoinCard } from './coin-card';
+
+const INSCRIPTION = `${'ab'.repeat(32)}i0`;
+const RARE_TXID = 'cd'.repeat(32);
+
+/** One card per kind of coin a list meets. */
+const views: { name: string; bucket: UtxoScanBucket; view: CoinCardView }[] = [
+  {
+    // Recommended, picked, over-paying, plain bitcoin, unconfirmed.
+    name: 'a recommended plain coin that over-pays',
+    bucket: 'clean',
+    view: coinCardView(
+      { txid: 'ef'.repeat(32), vout: 1, value: 21_000, bucket: 'clean', status: { confirmed: false } },
+      {
+        feeRate: 5,
+        recommendation: { status: 'auto', recommended: { txid: 'ef'.repeat(32), vout: 1 } },
+        pickedOutpoint: `${'ef'.repeat(32)}:1`,
+        fee: { txid: 'ef'.repeat(32), vout: 1, finalFeeSats: 1_200, vsize: 240, absorbedSubDustSats: 246 },
+      },
+    ),
+  },
+  {
+    // The best fit of a blocked mint, carrying an inscription and a rare sat.
+    name: 'a best-fit coin carrying assets',
+    bucket: 'assets',
+    view: coinCardView(
+      {
+        txid: RARE_TXID, vout: 0, value: 100_000, bucket: 'assets',
+        assets: {
+          inscriptionIds: [INSCRIPTION], runeNames: [], catIds: [], cats: [], catSat: null,
+          rareSat: { sat: '2500000000', block: 5, rarity: 'uncommon' },
+        },
+        status: { confirmed: true },
+      },
+      {
+        feeRate: 5,
+        recommendation: { status: 'expert-required', recommended: { txid: RARE_TXID, vout: 0 } },
+        pickedOutpoint: null,
+        fee: { txid: RARE_TXID, vout: 0, finalFeeSats: 765, vsize: 153, absorbedSubDustSats: 0 },
+      },
+    ),
+  },
+  {
+    // Too small at this rate and not scanned: dimmed, the reason, the note.
+    name: 'a coin that cannot pay and was not scanned',
+    bucket: 'unscanned',
+    view: coinCardView(
+      { txid: '12'.repeat(32), vout: 2, value: 546, bucket: 'unscanned', status: { confirmed: false } },
+      {
+        feeRate: 5,
+        recommendation: null,
+        pickedOutpoint: null,
+        fee: { txid: '12'.repeat(32), vout: 2, finalFeeSats: null, vsize: null, absorbedSubDustSats: null },
+      },
+    ),
+  },
+  {
+    // Content that could not be checked: pickable, its content line says so.
+    name: 'a coin whose content could not be checked',
+    bucket: 'failed',
+    view: coinCardView(
+      { txid: '34'.repeat(32), vout: 0, value: 50_000, bucket: 'failed', status: { confirmed: true } },
+      {
+        feeRate: 0.5,
+        recommendation: null,
+        pickedOutpoint: null,
+        fee: { txid: '34'.repeat(32), vout: 0, finalFeeSats: 300, vsize: 150, absorbedSubDustSats: 0 },
+      },
+    ),
+  },
+];
+
+function render(view: CoinCardView, bucket: UtxoScanBucket): ComponentFixture<CoinCard> {
+  TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+  const fixture = TestBed.createComponent(CoinCard);
+  fixture.componentRef.setInput('view', view);
+  fixture.componentRef.setInput('index', 0);
+  fixture.componentRef.setInput('bucket', bucket);
+  fixture.detectChanges();
+  return fixture;
+}
+
+const text = (el: Element | null): string | null => el?.textContent?.trim() ?? null;
+
+describe('CoinCard renders coinCardView verbatim', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    // vitest runs the component through JIT, which cannot see an `input()`
+    // field before the class is instantiated. The Angular CLI adds exactly this
+    // decorator for JIT builds; the spec does the same so `setInput` reaches
+    // the signal (as funding-dropped-selection.vitest.ts does).
+    for (const name of ['view', 'index', 'bucket']) {
+      Input({ isSignal: true, alias: name, required: true } as never)(CoinCard.prototype, name);
+    }
+  });
+
+  for (const { name, bucket, view } of views) {
+    it(name, () => {
+      const root: HTMLElement = render(view, bucket).nativeElement;
+      const radio = root.querySelector('input[type="radio"]') as HTMLInputElement;
+
+      expect(text(root.querySelector('[data-role="amount"]'))).toBe(view.amountLabel);
+      expect(text(root.querySelector('[data-role="badge"]'))).toBe(view.badge);
+      const meta = root.querySelector('[data-role="meta"]');
+      expect(text(meta)).toBe(view.metaLine);
+      expect(meta?.getAttribute('title')).toBe(view.outpointTitle);
+
+      const lines = [...root.querySelectorAll('[data-role="content"]')].map((line) => {
+        const target = line.querySelector('a, span');
+        return {
+          text: text(target),
+          title: target?.getAttribute('title') ?? null,
+          href: target?.tagName === 'A' ? target.getAttribute('href') : null,
+        };
+      });
+      expect(lines).toEqual(view.contentLines);
+
+      expect(text(root.querySelector('[data-role="disabled-reason"]'))).toBe(view.disabledReason);
+      expect([...root.querySelectorAll('[data-role="note"]')].map(text)).toEqual(view.statusNotes);
+      expect(radio.checked).toBe(view.picked);
+      expect(radio.disabled).toBe(view.disabledReason !== null);
+    });
+  }
+
+  it('covers the strings it claims to: every field the views above carry is non-empty somewhere', () => {
+    // The cases above are only evidence if between them they exercise each
+    // field; a set of views that never has a badge would pass a card that
+    // drops the badge.
+    expect(views.some((v) => v.view.badge === 'Recommended')).toBe(true);
+    expect(views.some((v) => v.view.badge === 'Best fit, not picked')).toBe(true);
+    expect(views.some((v) => v.view.disabledReason !== null)).toBe(true);
+    expect(views.some((v) => v.view.statusNotes.length > 1)).toBe(true);
+    expect(views.some((v) => v.view.contentLines.some((l) => l.href !== null))).toBe(true);
+    expect(views.some((v) => v.view.contentLines.some((l) => l.href === null))).toBe(true);
+    expect(views.some((v) => v.view.picked)).toBe(true);
+    expect(views.some((v) => v.view.metaLine.includes('including'))).toBe(true);
+  });
+});

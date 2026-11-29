@@ -12,8 +12,9 @@
  *         decode it fronts); HttpClient -> HttpTestingController, nothing answered
  * Proves: a pick the SDK honours reads as the reader's pick; a pick that no longer covers at the
  *         fee rate, or that left the wallet, reads as dropped with the SDK's reason while the mint
- *         falls back to the coin the SDK resolves, or to none on expert-required; the notice names
- *         the dropped coin, the remedy for its reason and the replacement or its absence
+ *         falls back to the coin the SDK resolves, or to none on expert-required; the line over the
+ *         coin list is the SDK's sentence for that reason (droppedPickLine), and the coin spent
+ *         instead is the checked card, or no card is checked
  */
 import { Input, provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -53,6 +54,9 @@ import {
   Cat21Service,
   cleanOutputFixture,
   DroppedSelection,
+  droppedPickLine,
+  shortenIdentifier,
+  CoinCardView,
   getDummyKeypair,
   InscribeMintOrchestrator,
   InscribeSnapshot,
@@ -142,6 +146,7 @@ interface StartView {
   droppedSelection(): DroppedSelection | null;
   pickHonoured(): boolean;
   effectiveFundingUtxo(): TxnOutput | null;
+  coinCards(): { view: CoinCardView }[];
   canMint(): boolean;
   pickUtxo(utxo: TxnOutput): void;
   scanUtxo(utxo: TxnOutput): void;
@@ -219,18 +224,19 @@ function settledAt(rate: number) {
   };
 }
 
-/** The notice as a reader sees it. */
-function renderNotice(dropped: DroppedSelection, replacement: TxnOutput | null): HTMLElement {
+/** The line as a reader sees it. */
+function renderLine(dropped: DroppedSelection): HTMLElement {
   const fixture = TestBed.createComponent(FundingDroppedSelection);
   fixture.componentRef.setInput('dropped', dropped);
-  fixture.componentRef.setInput('replacement', replacement);
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
 }
 
 const collapsed = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-// The txid shortened in the middle (six characters each side), then the vout.
-const short = (u: { txid: string; vout: number }) => `${u.txid.slice(0, 6)}...${u.txid.slice(-6)}:${u.vout}`;
+
+/** The outpoint of the checked card, the coin the list shows as being spent, or null. */
+const checkedCard = (component: StartView): string | null =>
+  component.coinCards().find((c) => c.view.picked)?.view.outpoint ?? null;
 
 describe('droppedSelection: a replaced funding pick is named, never shown as the reader\'s pick', () => {
   beforeEach(() => {
@@ -240,7 +246,6 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
     // decorator for JIT builds; the spec does the same so `setInput` reaches
     // the signal.
     Input({ isSignal: true, alias: 'dropped', required: true } as never)(FundingDroppedSelection.prototype, 'dropped');
-    Input({ isSignal: true, alias: 'replacement', required: true } as never)(FundingDroppedSelection.prototype, 'replacement');
   });
 
   afterEach(() => {
@@ -295,11 +300,9 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
         if (!component.canMint()) throw new Error('mint not ready yet');
       }, { timeout: 2_000, interval: 25 });
 
-      const el = renderNotice(component.droppedSelection() as DroppedSelection, component.effectiveFundingUtxo());
-      expect(collapsed(el)).toBe(
-        `The funding coin you picked, ${short(SMALL)}, no longer covers this mint at this fee rate. ` +
-        `Lower the fee rate or pick another coin below. For now this mint is funded by ${short(BIG)}.`,
-      );
+      const el = renderLine(component.droppedSelection() as DroppedSelection);
+      expect(collapsed(el)).toBe('The coin you picked no longer covers this action at this fee rate, so it was replaced.');
+      expect(checkedCard(component)).toBe(outpoint(BIG));
     });
 
     it('lowering the rate again brings the pick back, and the drop clears', async () => {
@@ -328,11 +331,14 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
       expect(component.pickHonoured()).toBe(false);
       expect(component.effectiveFundingUtxo()).toMatchObject({ txid: SMALL.txid, vout: SMALL.vout });
 
-      const el = renderNotice(component.droppedSelection() as DroppedSelection, component.effectiveFundingUtxo());
-      expect(collapsed(el)).toBe(
-        `The funding coin you picked, ${short(BIG)}, is no longer available. ` +
-        `Pick another coin below. For now this mint is funded by ${short(SMALL)}.`,
-      );
+      const el = renderLine(component.droppedSelection() as DroppedSelection);
+      expect(collapsed(el)).toBe('The coin you picked is no longer in the wallet, so it was replaced.');
+      expect(checkedCard(component)).toBe(outpoint(SMALL));
+      // The coin spent instead is named by its card: the outpoint shortened in
+      // the middle, the full outpoint one hover away.
+      const card = component.coinCards().find((c) => c.view.picked)?.view;
+      expect(card?.metaLine.endsWith(`${shortenIdentifier(SMALL.txid)}:${SMALL.vout}`)).toBe(true);
+      expect(card?.outpointTitle).toBe(outpoint(SMALL));
     });
   });
 
@@ -357,11 +363,10 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
     expect(component.effectiveFundingUtxo()).toBeNull();
     expect(component.canMint()).toBe(false);
 
-    const el = renderNotice(component.droppedSelection() as DroppedSelection, component.effectiveFundingUtxo());
-    expect(collapsed(el)).toBe(
-      `The funding coin you picked, ${short(SMALL)}, no longer covers this mint at this fee rate. ` +
-      `Lower the fee rate or pick another coin below. No other coin is picked for you.`,
-    );
+    const el = renderLine(component.droppedSelection() as DroppedSelection);
+    expect(collapsed(el)).toBe('The coin you picked no longer covers this action at this fee rate, so it was replaced.');
+    // No coin is spent instead: the reader has to pick, so no card is checked.
+    expect(component.coinCards().map((c) => c.view.picked)).toEqual([false, false]);
   });
 
   /**
@@ -393,8 +398,8 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
     await until(component, 'the pin dropped as contents-changed', (snap) =>
       snap.droppedSelection?.reason === 'contents-changed');
     expect(component.droppedSelection()).toEqual({ txid: SMALL.txid, vout: SMALL.vout, reason: 'contents-changed' });
-    expect(collapsed(renderNotice(component.droppedSelection() as DroppedSelection, component.effectiveFundingUtxo())))
-      .toContain('now carries something that was not shown when you picked it');
+    expect(collapsed(renderLine(component.droppedSelection() as DroppedSelection)))
+      .toBe('The coin you picked now carries something it did not when you picked it, so it was replaced.');
 
     const refusal = await component.orch.mint(async () => { throw new Error('the click reached the signature'); })
       .then(() => null, (e: unknown) => e);
@@ -403,39 +408,30 @@ describe('droppedSelection: a replaced funding pick is named, never shown as the
   });
 
   /**
-   * The third reason the SDK reports: the coin is still there and covers, but
-   * the scan now finds something on it that was not shown when it was picked.
-   * WHEN that arises is the SDK's to prove (its pinned-funding specs); this
-   * pins that the page says it in a full sentence. The wording table is typed
-   * over the SDK's reason union, so a reason missing from it fails the
-   * typecheck before it can render as a coin followed by nothing.
+   * A reason the SDK has no sentence for, which the type rules out and only a
+   * runtime version skew can produce: droppedPickLine gives none, and the page
+   * adds no sentence of its own.
    */
-  it('still says something whole for a reason this build does not know', () => {
-    // Only a runtime version skew with the SDK can produce this; the type
-    // rules it out, so the cast is the point of the test.
+  it('adds no sentence of its own for a reason this build does not know', () => {
+    // The type rules this reason out, so the cast is the point of the test.
     const dropped = { txid: BIG.txid, vout: BIG.vout, reason: 'a-reason-from-a-newer-sdk' } as unknown as DroppedSelection;
-    expect(collapsed(renderNotice(dropped, null))).toBe(
-      `The funding coin you picked, ${short(BIG)}, is no longer the coin this mint spends. Pick a coin below. ` +
-      `No other coin is picked for you.`,
-    );
+    expect(droppedPickLine(dropped)).toBeNull();
+    expect(collapsed(renderLine(dropped))).toBe('');
   });
 
-  it('shows both coins shortened in the middle, each full outpoint one hover away', () => {
-    const el = renderNotice({ txid: BIG.txid, vout: BIG.vout, reason: 'gone' }, SMALL);
-    for (const [testid, coin] of [['mint-dropped-selection-coin', BIG], ['mint-dropped-selection-replacement', SMALL]] as const) {
-      const code = el.querySelector(`[data-testid="${testid}"]`);
-      expect(code?.textContent?.trim()).toBe(short(coin));
-      expect(code?.getAttribute('title')).toBe(`${coin.txid}:${coin.vout}`);
+  it('renders the SDK\'s sentence for each reason verbatim, the reason on the line', () => {
+    for (const reason of ['gone', 'below-requirement'] as const) {
+      const dropped: DroppedSelection = { txid: BIG.txid, vout: BIG.vout, reason };
+      const el = renderLine(dropped);
+      expect(el.querySelector('[data-testid="mint-dropped-selection"]')?.getAttribute('data-reason')).toBe(reason);
+      expect(collapsed(el)).toBe(droppedPickLine(dropped));
     }
   });
 
-  it('says a pick whose contents changed is not the reader\'s pick any more, in a full sentence', () => {
+  it('says a pick whose contents changed was replaced, in a full sentence', () => {
     const dropped: DroppedSelection = { txid: BIG.txid, vout: BIG.vout, reason: 'contents-changed' };
-    const el = renderNotice(dropped, SMALL);
+    const el = renderLine(dropped);
     expect(el.querySelector('[data-testid="mint-dropped-selection"]')?.getAttribute('data-reason')).toBe('contents-changed');
-    expect(collapsed(el)).toBe(
-      `The funding coin you picked, ${short(BIG)}, now carries something that was not shown when you picked it. ` +
-      `Check what it carries below, or pick another coin. For now this mint is funded by ${short(SMALL)}.`,
-    );
+    expect(collapsed(el)).toBe('The coin you picked now carries something it did not when you picked it, so it was replaced.');
   });
 });

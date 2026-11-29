@@ -23,7 +23,7 @@ import {
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
 import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
-import { connectDialogViolations, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
+import { connectDialogViolations, feeStripViolations, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -31,6 +31,7 @@ import {
   openDetails,
   openMintCheckout,
   RENDERABLE_SIDE_IDS,
+  STATE_SHOTS,
   stateShots,
 } from '../regtest-helpers';
 
@@ -147,6 +148,23 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await stateShots(page, checkout, 'form-clean');
   // The fee strip names its tiers with the SDK's words, slowest first.
   await expect(page.getByTestId('mint-fee-bar').locator('.fee-bar-label')).toHaveText(FEE_TIER_LABELS.map((tier) => tier.label));
+  // Its four words fit their segments at every width, 320 px included: the
+  // strip clips, so a word pushed out would be hidden, not scrolled.
+  const feeBar = page.getByTestId('mint-fee-bar');
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    expect(await feeStripViolations(feeBar), `the fee strip at ${width} px`).toEqual([]);
+    if (width === 320) {
+      await feeBar.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${STATE_SHOTS}/form-clean-fee-strip-320.png` });
+    }
+  }
+  // The check itself can fail: wider segment padding pushes "priority" out.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await feeBar.evaluate((el) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = '1.5rem'; }));
+  expect(await feeStripViolations(feeBar)).toContainEqual(expect.stringContaining('past its segment'));
+  await feeBar.evaluate((el) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = ''; }));
+  await page.setViewportSize({ width: 1280, height: 900 });
   const clean = { leftEdge: LEFT_CLEAN, rightEdge: RIGHT_CLEAN, required: REQUIRED_CLEAN };
   expect(await formColumnViolations(checkout, clean)).toEqual([]);
 

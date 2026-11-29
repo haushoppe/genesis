@@ -134,6 +134,25 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await openDetails(page, 'mint-advanced');
   await expect(page.getByTestId('mint-found-funds-source')).toBeVisible();
   await stateShots(page, page.getByTestId('mint-advanced'), 'form-details-open');
+  // At phone width too, "Paid from" is one line (the outpoint and "Change"
+  // share a baseline) and no ledger value runs out of its cell: the edge
+  // checks measure boxes, and text spilling out of a box is not a box moving.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const width of [390, 1280]) {
+    if (width === 1280) await page.setViewportSize({ width: 1280, height: 900 });
+    const source = await page.getByTestId('mint-found-funds-source').boundingBox();
+    const change = await page.getByTestId('mint-change-coin').boundingBox();
+    expect(source && change && Math.abs(source.y + source.height - (change.y + change.height)), `Paid from at ${width} px is not one line`).toBeLessThanOrEqual(2);
+    expect(source && change && change.x - (source.x + source.width), `"Change" at ${width} px is not set apart from the outpoint`).toBeGreaterThan(0);
+    const spills = await page.getByTestId('mint-ledger').evaluate((ledger) =>
+      [...ledger.querySelectorAll('.ledger-value')]
+        .filter((cell) => cell.scrollWidth > cell.clientWidth + 0.5)
+        .map((cell) => `${cell.getAttribute('data-testid')}: ${cell.scrollWidth} > ${cell.clientWidth}`));
+    expect(spills, `ledger values wider than their cell at ${width} px`).toEqual([]);
+    const ledger = await page.getByTestId('mint-ledger').boundingBox();
+    const paid = await page.getByTestId('mint-paid-from').boundingBox();
+    expect(ledger && paid && paid.x + paid.width - (ledger.x + ledger.width), `Paid from at ${width} px runs past the ledger's right edge`).toBeLessThanOrEqual(0.5);
+  }
   expect(await formColumnViolations(checkout, {
     leftEdge: LEFT_DETAILS, rightEdge: RIGHT_DETAILS, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin'],
   })).toEqual([]);

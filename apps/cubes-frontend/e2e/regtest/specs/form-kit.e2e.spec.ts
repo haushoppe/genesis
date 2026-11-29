@@ -9,7 +9,8 @@
  *         "One family, one kit"); in each state the checkout keeps one left edge, one right
  *         edge and its two gaps, and the dialog's row buttons keep one width; and the check
  *         turns red when one element is pushed 4 px off its line; the ledger's row labels are
- *         the SDK's LEDGER_LABELS
+ *         the SDK's LEDGER_LABELS; the backend's cold-start price answer (USD -1) renders as
+ *         sats only, without an error
  */
 import { test, expect, Browser, Page } from '@playwright/test';
 import { randomBytes } from '@noble/hashes/utils';
@@ -96,6 +97,8 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   // Fails the test on any console.error or uncaught exception from a page of this context.
   const errorGuard = installContextErrorGuard(context);
   const page: Page = await context.newPage();
+  // The app asks the stack's ordpool-backend for the BTC rate on load.
+  const pricesAnswer = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/prices');
 
   await page.goto(CUBES_URL, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-testid="page-title"]')).toBeVisible();
@@ -145,6 +148,15 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   const checkout = page.getByTestId('mint-checkout');
   await expect(page.getByTestId('mint-total-cost')).toBeVisible();
   await expect(page.getByTestId('mint-btn')).toBeEnabled();
+  // The regtest backend has no rate: it answers with its cold-start sentinel
+  // (every currency -1), as api.ordpool.space does right after a start. The
+  // app shows sats only, with no fiat half on the cost line and no fiat
+  // column in Details, and logs no error (the context's error guard).
+  const prices = await pricesAnswer;
+  expect(prices.status()).toBe(200);
+  expect((await prices.json()).USD, 'the regtest backend answers the cold-start sentinel').toBe(-1);
+  await expect(page.getByTestId('mint-total-fiat')).toHaveText('');
+  await expect(page.getByTestId('mint-ledger')).toHaveClass(/\bledger-no-fiat\b/);
   await stateShots(page, checkout, 'form-clean');
   // The fee strip names its tiers with the SDK's words, slowest first.
   await expect(page.getByTestId('mint-fee-bar').locator('.fee-bar-label')).toHaveText(FEE_TIER_LABELS.map((tier) => tier.label));

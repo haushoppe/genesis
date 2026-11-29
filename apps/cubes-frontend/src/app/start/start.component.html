@@ -9,19 +9,18 @@
 @let suggestion = suggestionResource.value();
 @if (suggestion) {
   <p class="mb-3" data-testid="suggestion-description">
-    Mint this cube from the
-    <strong data-testid="suggestion-collection-name">{{ suggestion.collectionName }}</strong>
-    collection, or craft another one
+    Mint this cube, or craft another one from
     <a [routerLink]="['/mint', suggestion.collectionSymbol]"
        fragment="mint"
        queryParamsHandling="preserve"
        data-testid="suggestion-shuffle-same"
-       (click)="craftAnotherCube()">from this collection</a> or
+       [title]="suggestion.collectionName"
+       (click)="craftAnotherCube()">this collection</a> or
     <a [routerLink]="['/']"
        fragment="mint"
        queryParamsHandling="preserve"
        data-testid="suggestion-shuffle-any"
-       (click)="craftAnotherCube()">from another collection</a>.
+       (click)="craftAnotherCube()">another</a>.
   </p>
 }
 

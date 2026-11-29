@@ -281,8 +281,9 @@
               }
 
               <!-- The breakdown as ordpool.space lays it out (HQ FORM-CONCEPT.md,
-                   "Cost line"): one grid, label, sat, fiat, vB, every row on one
-                   line, the numbers right-aligned in their columns, all from the
+                   "Cost line"): one grid, label, sat, fiat, vB (the vB column from
+                   576 px up; below, the size is in the cost line only), every
+                   row on one line, the numbers right-aligned in their columns, all from the
                    SDK's simulation and preview of this coin. The size sits in the
                    vB column of the two transactions. Last, "Paid from" with
                    "Change", the one way into the coin list from a clean form. -->
@@ -292,19 +293,19 @@
                     <span class="ledger-label" title="The network fee of the first transaction, which pays for the reveal">Commit</span>
                     <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ sat(selRow.simulation.commitFeeSats) }}</span>
                     <span class="ledger-value ledger-fiat"></span>
-                    <span class="ledger-value form-muted" data-testid="mint-found-funds-commit-vsize">{{ count(selRow.simulation.commitVsize) }}&nbsp;vB</span>
+                    <span class="ledger-value ledger-vb form-muted" data-testid="mint-found-funds-commit-vsize">{{ count(selRow.simulation.commitVsize) }}&nbsp;vB</span>
                     <!-- The reveal's network fee plus the tip to HAUS HOPPE, as
                          one cost of revealing the cube; only the tooltip names
                          the tip, there is no line of its own. -->
                     <span class="ledger-label" title="The network fee of the transaction that inscribes your cube, plus a tip to HAUS HOPPE.">Reveal</span>
                     <span class="ledger-value" data-testid="mint-found-funds-reveal-fee">{{ sat(revealCost(selRow)) }}</span>
                     <span class="ledger-value ledger-fiat"></span>
-                    <span class="ledger-value form-muted" data-testid="mint-found-funds-reveal-vsize">{{ count(selRow.simulation.revealVsize) }}&nbsp;vB</span>
+                    <span class="ledger-value ledger-vb form-muted" data-testid="mint-found-funds-reveal-vsize">{{ count(selRow.simulation.revealVsize) }}&nbsp;vB</span>
                     @if (selRow.preview; as preview) {
                       <span class="ledger-label" title="The sats your cube lives on">Postage</span>
                       <span class="ledger-value" data-testid="mint-found-funds-postage">{{ sat(preview.postageSats) }}</span>
                       <span class="ledger-value ledger-fiat"></span>
-                      <span></span>
+                      <span class="ledger-vb"></span>
                       <!-- What comes back. When the leftover is below the
                            payment address's dust floor it goes to the miners
                            instead (the dust-cliff band), the one number here a
@@ -317,7 +318,7 @@
                         <span class="ledger-value" data-testid="mint-found-funds-dust-fold">{{ sat(preview.absorbedSubDustSats) }}</span>
                       }
                       <span class="ledger-value ledger-fiat"></span>
-                      <span></span>
+                      <span class="ledger-vb"></span>
                     }
                   }
 

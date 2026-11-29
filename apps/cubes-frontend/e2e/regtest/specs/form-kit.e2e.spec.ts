@@ -189,6 +189,9 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
         return out;
       }));
     expect(cells, `ledger rows not on one line at ${width} px`).toEqual([]);
+    // The vB column only from 576 px up (HQ FORM-CONCEPT.md, as ordpool.space).
+    if (width === 390) await expect(page.getByTestId('mint-found-funds-commit-vsize')).toBeHidden();
+    else await expect(page.getByTestId('mint-found-funds-commit-vsize')).toBeVisible();
     expect(await numberBreaks(checkout), `a number broke from its unit at ${width} px`).toEqual([]);
     if (width === 390) {
       // The check itself can fail: a pair with a plain space in a column

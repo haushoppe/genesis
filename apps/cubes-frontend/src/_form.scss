@@ -210,6 +210,18 @@
   font-size: 0.85em;
 }
 
+// Below 576 px the vB column is hidden and the size stands in the cost line
+// only, as on ordpool.space; label, sat and fiat keep their columns.
+@media (max-width: 575.98px) {
+  .ledger {
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+  }
+
+  .ledger-vb {
+    display: none;
+  }
+}
+
 .ledger-wide {
   grid-column: 1 / -1;
 }

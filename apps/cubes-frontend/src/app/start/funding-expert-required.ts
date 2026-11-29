@@ -9,9 +9,10 @@ import type { ExpertRequiredCause, FundingNoticeView } from 'ordpool-sdk';
  * cause is the SDK's `expertRequiredCause`, the same fact an agent's error
  * message is built from.
  *
- * Its actions: "Choose a coin", which brings the coin list (open while the
- * mint is blocked) into view; and, when the content could not be checked,
- * "Try again", which asks the scan again.
+ * Shown for named assets only; a blocked mint whose coins carry what no box
+ * can name gets the SDK's line over the coin list instead
+ * (`expertRequiredListLine`). Its action, "Choose a coin", brings the coin
+ * list (open while the mint is blocked) into view.
  */
 @Component({
   selector: 'app-funding-expert-required',
@@ -38,9 +39,6 @@ import type { ExpertRequiredCause, FundingNoticeView } from 'ordpool-sdk';
       }
       <p>
         <button type="button" class="form-link" data-testid="mint-expert-required-choose" (click)="chooseCoin.emit()">Choose a coin</button>
-        @if (cause() === 'unknown-content') {
-          &ngsp;<button type="button" class="form-link" data-testid="mint-expert-required-retry" (click)="retryScan.emit()">Try again</button>
-        }
       </p>
     </div>
   `,
@@ -51,7 +49,4 @@ export class FundingExpertRequired {
 
   /** "Choose a coin": the page brings the coin list into view. */
   readonly chooseCoin = output<void>();
-
-  /** "Try again": the page asks the scan again for the coins it could not check. */
-  readonly retryScan = output<void>();
 }

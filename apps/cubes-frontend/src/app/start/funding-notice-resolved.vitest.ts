@@ -531,8 +531,8 @@ describe('the funding notice describes the coin that will be spent', () => {
       return { ...fixture, ord: { ...fixture.ord, runes: { [RUNE]: balance } } };
     };
     const cases = [
-      { name: 'divisibility 2', balance: { amount: 1000, divisibility: 2, symbol: '@' }, line: `Rune ${RUNE}\u00a010\u00a0@` },
-      { name: 'divisibility 0', balance: { amount: 7, divisibility: 0, symbol: '¤' }, line: `Rune ${RUNE}\u00a07\u00a0¤` },
+      { name: 'divisibility 2', balance: { amount: 1000, divisibility: 2, symbol: '@' }, line: `Rune\u00a0${RUNE}\u00a010\u00a0@` },
+      { name: 'divisibility 0', balance: { amount: 7, divisibility: 0, symbol: '¤' }, line: `Rune\u00a0${RUNE}\u00a07\u00a0¤` },
     ];
     for (const { name, balance, line } of cases) {
       it(name, async () => {

@@ -137,7 +137,8 @@ interface StartView {
   mintState(): string;
   revealVerdict(): { revealWeight: number; limit: number; tooHeavy: boolean } | null;
   weightShare(verdict: { revealWeight: number; limit: number }): number;
-  money(sats: number): string;
+  sat(sats: number): string;
+  fiat(sats: number): string;
   selectedRow(): { simulation: { commitFeeSats: number; revealFeeSats: number }; preview: { tipSats: number | null; postageSats: number } | null } | null;
   revealCost(row: { simulation: { revealFeeSats: number }; preview: { tipSats: number | null } | null }): number;
   mintError(): string | null;
@@ -319,17 +320,21 @@ describe('the cost line and Details carry fiat when a live rate is known', () =>
       if (!component.totalSpendLabel().includes('$')) throw new Error('rate not applied yet');
     }, { timeout: 4_000, interval: 25 });
 
-    expect(component.totalSpendLabel()).toMatch(/^\d[\d\u202f\u00a0 ]*\u00a0sat \(~\$\d+\.\d{2}\)$/);
-    // 546 sat at 60 000 USD/BTC is 0.3276 USD.
-    // The number keeps its unit (U+00A0); the line may break before the fiat.
-    expect(component.money(546)).toBe('546\u00a0sat (~$0.33)');
+    expect(component.totalSpendLabel()).toMatch(/^\d[\d\u202f\u00a0 ]*\u00a0sat \(\$\d+\.\d{2}\)$/);
+    // Each part of the ledger: the sats in their cell (the number keeps its
+    // unit, U+00A0) and the dollars in theirs; 546 sat at 60 000 USD/BTC is
+    // 0.3276 USD.
+    expect(component.sat(546)).toBe('546\u00a0sat');
+    expect(component.fiat(546)).toBe('$0.33');
   });
 
   it('shows sats only when no rate is known', async () => {
     stubNetwork();
     const { component } = startComponent(10, undefined);
     await mintReady(component);
-    expect(component.money(546)).toBe('546\u00a0sat');
+    expect(component.sat(546)).toBe('546\u00a0sat');
+    // No rate, no figure: the fiat cell stays empty rather than show a guess.
+    expect(component.fiat(546)).toBe('');
   });
 });
 

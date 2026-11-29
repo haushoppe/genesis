@@ -39,6 +39,8 @@ import {
   esploraInscribeTransport,
   ExpertRequiredCause,
   expertRequiredCause,
+  expertRequiredListLine,
+  formatFiatAmount,
   formatSatAmount,
   formatSats,
   formatSatsWithUsd,
@@ -680,7 +682,7 @@ export class StartComponent {
    * assets the scan could not name says so. Null unless the mint is blocked.
    */
   protected readonly expertNoticeView = computed<FundingNoticeView | null>(() => {
-    if (this.fundingPanel().kind !== 'warning') return null;
+    if (this.fundingExpertCause() !== 'named-assets') return null;
     const rec = this.fundingRecommendation().recommended;
     return fundingNoticeView(
       rec ? { bucket: rec.bucket, assets: rec.assets } : { bucket: 'failed' },
@@ -689,6 +691,19 @@ export class StartComponent {
         topology: this.oneAddressWallet() ? 'one-address-for-everything' : 'separate-payment-address',
       },
     );
+  });
+
+  /**
+   * The line over the opened coin list when the mint is blocked and no box can
+   * name what the covering coins carry (assets the scan could not name, or a
+   * scan that failed): how to go on, in the SDK's words. Null otherwise.
+   */
+  protected readonly expertListLine = computed<string | null>(() => {
+    const rec = this.fundingRecommendation();
+    return expertRequiredListLine({
+      status: rec.status,
+      recommended: rec.recommended ? { bucket: rec.recommended.bucket, assets: rec.recommended.assets } : null,
+    });
   });
 
   /** True when the SDK blocks the mint until the reader picks a coin. Surfaces the picker. */
@@ -853,14 +868,16 @@ export class StartComponent {
    * The coin list's cards, every string from the SDK's `coinCardView` (HQ
    * FORM-CONCEPT.md, "The coin list"): amount, badge, fee and outpoint, what
    * the coin carries, why it cannot be picked, its status notes. The page owns
-   * the layout and the radio only. The fee row is this coin's simulation: the
-   * fee of commit and reveal together and the sub-dust change the commit folds
-   * into it; a coin that cannot fund the mint has none.
+   * the layout and the radio only. The fee row is the SDK's `candidateFees`
+   * for this coin (commit and reveal together, the folded sub-dust change), from
+   * the simulation that decides whether it covers; a coin that cannot fund the
+   * mint has no fee.
    */
   protected readonly coinCards = computed<{ row: PickerRow; view: CoinCardView }[]>(() => {
     const rec = this.fundingRecommendation();
     const eff = this.effectiveFundingUtxo();
     const rate = this.mintFormData().feeRate;
+    const fees = this.snap().candidateFees;
     return this.pickerRows().map((row) => {
       const scan = row.scan;
       return {
@@ -878,13 +895,7 @@ export class StartComponent {
             feeRate: isRelayableFeeRate(rate) ? rate : null,
             recommendation: { status: rec.status, recommended: rec.recommended ?? null },
             pickedOutpoint: eff ? outpointKey(eff) : null,
-            fee: {
-              txid: row.utxo.txid,
-              vout: row.utxo.vout,
-              finalFeeSats: row.simulation?.totalFeeSats ?? null,
-              vsize: row.simulation?.combinedVsize ?? null,
-              absorbedSubDustSats: row.simulation?.commitAbsorbedSubDustSats ?? null,
-            },
+            fee: fees.find((f) => f.txid === row.utxo.txid && f.vout === row.utxo.vout) ?? null,
             runeEtchingTxid: this.runeEtchingTxid,
           },
         ),
@@ -933,9 +944,9 @@ export class StartComponent {
     return row.simulation.revealFeeSats + (row.preview?.tipSats ?? 0);
   }
 
-  /** A Details amount in the family money shape: sats, and fiat when a live rate is known. */
-  protected money(sats: number): string {
-    return formatSatsWithUsd(sats, this.btcUsdResource.value() ?? null);
+  /** A Details amount's fiat cell: the SDK's figure at the live rate, empty without one. */
+  protected fiat(sats: number): string {
+    return formatFiatAmount(sats, this.btcUsdResource.value() ?? null, { currency: 'USD' }) ?? '';
   }
 
   /** Human-friendly cost line: `"3 000 sat (~$1.85)"` or just `"3 000 sat"`. */
@@ -1454,13 +1465,6 @@ export class StartComponent {
   protected isPicked(row: PickerRow): boolean {
     const eff = this.effectiveFundingUtxo();
     return !!eff && eff.txid === row.utxo.txid && eff.vout === row.utxo.vout;
-  }
-
-  /** "Try again" on a blocked mint whose covering coins could not be checked. */
-  retryFailedScans() {
-    for (const row of this.pickerRows()) {
-      if (row.bucket === 'failed') this.scanUtxo(row.utxo);
-    }
   }
 
   /** Expert-mode manual funding pick from the picker. */

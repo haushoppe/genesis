@@ -12,10 +12,11 @@
  *         decode it fronts); HttpClient -> HttpTestingController, nothing answered
  * Proves: each expert-required cause (named assets on a one-address wallet, assets the scan
  *         does not name, content the scan could not check) keeps Mint disabled with no coin
- *         picked or marked, and renders the SDK's fundingNoticeView for the recommended coin
- *         (heading per cause, the coin's assets, the sentence, the layout line) verbatim, with
- *         "Choose a coin", which brings the list into view; unknown content also offers Try
- *         again, which asks the scan again;
+ *         picked or marked; named assets render the SDK's fundingNoticeView for the
+ *         recommended coin (heading, the coin's assets, the sentence, the layout line) verbatim
+ *         with "Choose a coin", which brings the list into view; assets the scan cannot name
+ *         and content it could not check put the SDK's expertRequiredListLine over the list
+ *         instead, and an unchecked coin's card offers "Check again";
  *         named assets on a separate-payment-address wallet are a notice, Mint is enabled,
  *         and the component's orchestrator mints from that coin, reaching the signature with
  *         it as the commit's only input
@@ -85,21 +86,17 @@ import { SideImageProbeService } from './side-image-probe.service';
 import { StartComponent } from './start.component';
 
 /** The warning text per cause, whitespace collapsed as a reader sees it. */
-/** The heading the SDK gives each cause: the box never claims assets it cannot name. */
-const HEADING: Record<ExpertRequiredCause, string> = {
-  'named-assets': 'This payment uses a coin that carries assets',
-  'unnamed-assets': 'This payment uses a coin with assets that could not be named',
-  'unknown-content': 'This payment uses a coin whose contents could not be checked',
-};
+/** The SDK's heading for the box, which is shown for named assets only. */
+const NAMED_HEADING = 'This payment uses a coin that carries assets';
 
 /** The box as the view says it should read: its blocks in order, then the actions. */
-function expectedText(view: FundingNoticeView, cause: ExpertRequiredCause): string {
+function expectedText(view: FundingNoticeView): string {
   return [
     view.heading,
     ...(view.assetLines.length > 0 ? [view.assetLines.map((l) => l.text).join(' ')] : []),
     view.sentence,
     ...(view.layoutLine ? [view.layoutLine] : []),
-    cause === 'unknown-content' ? 'Choose a coin Try again' : 'Choose a coin',
+    'Choose a coin',
   ].join(' ').replace(/\s+/g, ' ');
 }
 
@@ -160,6 +157,8 @@ interface StartView {
   fundingRecommendation(): InscribeSnapshot['fundingRecommendation'];
   fundingExpertCause(): ExpertRequiredCause | null;
   expertNoticeView(): FundingNoticeView | null;
+  expertListLine(): string | null;
+  coinCards(): { view: { outpoint: string; scanAction: { label: string } | null } }[];
   effectiveFundingUtxo(): TxnOutput | null;
   canMint(): boolean;
   mintFormData: { update(fn: (v: Record<string, unknown>) => Record<string, unknown>): void };
@@ -235,16 +234,14 @@ const readAloud = (host: Element) =>
  * component in the same module keeps HTTP requests pending on purpose, and
  * those count as pending work that `whenStable` waits for.
  */
-function renderWarning(cause: ExpertRequiredCause, view: FundingNoticeView): { el: HTMLElement; chosen: () => number; retried: () => number } {
+function renderWarning(cause: ExpertRequiredCause, view: FundingNoticeView): { el: HTMLElement; chosen: () => number } {
   const fixture = TestBed.createComponent(FundingExpertRequired);
   fixture.componentRef.setInput('view', view);
   fixture.componentRef.setInput('cause', cause);
   let chosen = 0;
-  let retried = 0;
   fixture.componentInstance.chooseCoin.subscribe(() => chosen++);
-  fixture.componentInstance.retryScan.subscribe(() => retried++);
   fixture.detectChanges();
-  return { el: fixture.nativeElement as HTMLElement, chosen: () => chosen, retried: () => retried };
+  return { el: fixture.nativeElement as HTMLElement, chosen: () => chosen };
 }
 
 /**
@@ -255,9 +252,9 @@ function renderWarning(cause: ExpertRequiredCause, view: FundingNoticeView): { e
 function expectWarning(component: StartView, cause: ExpertRequiredCause): ReturnType<typeof renderWarning> {
   const view = component.expertNoticeView();
   if (!view) throw new Error('no expert-required view while the mint is blocked');
-  expect(view.heading).toBe(HEADING[cause]);
+  expect(view.heading).toBe(NAMED_HEADING);
   const rendered = renderWarning(cause, view);
-  expect(readAloud(rendered.el)).toBe(expectedText(view, cause));
+  expect(readAloud(rendered.el)).toBe(expectedText(view));
   rendered.el.querySelector<HTMLButtonElement>('[data-testid="mint-expert-required-choose"]')?.click();
   expect(rendered.chosen()).toBe(1);
   return rendered;
@@ -331,10 +328,11 @@ describe('expert-required: the warning names its cause, and Mint stays disabled'
       expect(component.canMint()).toBe(false);
     });
 
-    it('the warning says the content is unknown and offers Try again, which asks the scan again', () => {
-      const { el, retried } = expectWarning(component, 'unknown-content');
-      el.querySelector<HTMLButtonElement>('[data-testid="mint-expert-required-retry"]')?.click();
-      expect(retried()).toBe(1);
+    it('the line over the list says the content is unknown, and the coin\'s card offers Check again', () => {
+      // No box can name what an unchecked coin carries; the SDK's line over the
+      // list says how to go on, and the card is where the scan is asked again.
+      expect(component.expertListLine()).toBe('What these coins carry could not be checked. Check again, or pick one below to pay with it anyway.');
+      expect(component.coinCards().find((c) => c.view.outpoint === COIN_OUTPOINT)?.view.scanAction).toEqual({ label: 'Check again' });
     });
   });
 
@@ -401,8 +399,8 @@ describe('expert-required: the warning names its cause, and Mint stays disabled'
       expect(component.canMint()).toBe(false);
     });
 
-    it('the warning says the scan cannot name the assets and offers Choose a coin', () => {
-      expectWarning(component, 'unnamed-assets');
+    it('the line over the list says no plain coin covers this and the coins stay pickable', () => {
+      expect(component.expertListLine()).toBe('No plain coin covers this. Pick one of the coins below to pay with it anyway, or send plain bitcoin to your payment address.');
     });
   });
 

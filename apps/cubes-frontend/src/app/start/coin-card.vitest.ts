@@ -168,12 +168,12 @@ describe('CoinCard renders coinCardView verbatim', () => {
     expect(views.some((v) => v.view.scanAction?.label === 'Check again')).toBe(true);
     // A rune line carries the amount this coin holds, at divisibility 2 and 0,
     // and says so when the amount could not be read.
-    const runeLines = views.flatMap((v) => v.view.contentLines.map((l) => l.text)).filter((t) => t.startsWith('Rune '));
+    const runeLines = views.flatMap((v) => v.view.contentLines.map((l) => l.text)).filter((t) => /^Rune\s/.test(t));
     expect(runeLines).toEqual([
       // ord writes a pile without group separators (`Display for Pile`).
-      'Rune UNCOMMON•GOODS\u00a01000\u00a0@',
-      'Rune ZERO•DIV•RUNE\u00a07\u00a0¤',
-      'Rune NO•BALANCE•RUNE, amount unknown',
+      'Rune\u00a0UNCOMMON•GOODS\u00a01000\u00a0@',
+      'Rune\u00a0ZERO•DIV•RUNE\u00a07\u00a0¤',
+      'Rune\u00a0NO•BALANCE•RUNE, amount unknown',
     ]);
   });
 });

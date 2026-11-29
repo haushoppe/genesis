@@ -388,7 +388,6 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   // the price and its fiat half are filled with wide figures. Where the
   // column does not hold the line it breaks between "You pay N sat", "($x)"
   // and "M vB" only, each whole, the size on the right edge.
-  const costLine = page.getByTestId('mint-found-funds');
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await costLine.evaluate((line, texts) => {

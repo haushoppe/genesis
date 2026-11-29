@@ -23,7 +23,7 @@ import {
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
 import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
-import { connectDialogViolations, feeStripViolations, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
+import { connectDialogViolations, FEE_STRIP_RESERVE_PX, feeStripReading, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -148,24 +148,42 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await stateShots(page, checkout, 'form-clean');
   // The fee strip names its tiers with the SDK's words, slowest first.
   await expect(page.getByTestId('mint-fee-bar').locator('.fee-bar-label')).toHaveText(FEE_TIER_LABELS.map((tier) => tier.label));
-  // Its four words fit their segments at every width, 320 px included: the
-  // strip clips, so a word pushed out would be hidden, not scrolled.
+  // Its words and rates fit their segments at every width, 320 px included,
+  // with the widest rates a live mempool shows (two decimals, the widest a
+  // whole-number regtest rate hides). The strip clips, so a word pushed out
+  // would be hidden, not scrolled.
   const feeBar = page.getByTestId('mint-fee-bar');
-  for (const width of [320, 390, 1280]) {
+  const regtestRates = await feeBar.evaluate((el) => [...el.querySelectorAll('strong')].map((r) => r.textContent));
+  await feeBar.evaluate((el) => {
+    const widest: Record<string, string> = { 'fee-tier-eco': '0.12', 'fee-tier-hour': '8.76', 'fee-tier-half': '10.12', 'fee-tier-fast': '12.34' };
+    for (const segment of el.querySelectorAll<HTMLElement>('.fee-bar-segment')) {
+      const rate = segment.querySelector('strong');
+      if (rate) rate.textContent = widest[segment.getAttribute('data-testid') ?? ''] ?? rate.textContent;
+    }
+  });
+  for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
-    expect(await feeStripViolations(feeBar), `the fee strip at ${width} px`).toEqual([]);
+    const reading = await feeStripReading(feeBar);
+    console.log(`fee strip reserves at ${width} px: ${JSON.stringify(reading.reserves)}`);
+    expect(reading.violations, `the fee strip at ${width} px`).toEqual([]);
     if (width === 320) {
       await feeBar.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${STATE_SHOTS}/form-clean-fee-strip-320.png` });
     }
   }
-  // The check itself can fail: wider segment padding raises each segment's
-  // minimum width, the four tracks outgrow the strip and the last segment
-  // runs out of it, clipped.
-  await page.setViewportSize({ width: 320, height: 844 });
-  await feeBar.evaluate((el) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = '1.5rem'; }));
-  expect(await feeStripViolations(feeBar)).toContainEqual('fee-tier-fast runs out of the strip');
+  // The check itself can fail, at 320 px: padding that leaves the tightest
+  // segment 3 px beside its text, 1 px under the reserve, is named, and so is
+  // one rate set 2 px lower than the others of its row.
+  const tightest = Math.min(...Object.values((await feeStripReading(feeBar)).reserves));
+  const cut = tightest - (FEE_STRIP_RESERVE_PX - 1);
+  await feeBar.evaluate((el, px) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = `${px}px`; }), cut);
+  expect((await feeStripReading(feeBar)).violations).toContainEqual(expect.stringMatching(/keeps \d+\.\d px beside its text, under 4$/));
   await feeBar.evaluate((el) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = ''; }));
+  const highRate = page.getByTestId('fee-tier-fast').locator('strong');
+  await highRate.evaluate((el: HTMLElement) => { el.style.position = 'relative'; el.style.top = '2px'; });
+  expect((await feeStripReading(feeBar)).violations).toContainEqual(expect.stringMatching(/^the rates of the row at .* stand 2\.0 px apart/));
+  await highRate.evaluate((el: HTMLElement) => { el.style.position = ''; el.style.top = ''; });
+  await feeBar.evaluate((el, rates) => el.querySelectorAll('strong').forEach((r, i) => { r.textContent = rates[i]; }), regtestRates);
   await page.setViewportSize({ width: 1280, height: 900 });
   const clean = { leftEdge: LEFT_CLEAN, rightEdge: RIGHT_CLEAN, required: REQUIRED_CLEAN };
   expect(await formColumnViolations(checkout, clean)).toEqual([]);

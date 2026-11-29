@@ -108,13 +108,19 @@
 // clickable bar above the field. Theme variables only, no colour of its own.
 .fee-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  // Four equal tracks: a segment's track never grows to its label, so every
+  // segment keeps the same room. A label breaks between words inside it.
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border: var(--bs-border-width) solid var(--bs-border-color);
   overflow: hidden;
 }
 
 .fee-bar-segment {
   display: grid;
+  // The label takes the slack, the rate sits in the last row, so the rates
+  // of a row stand on one baseline when one label breaks onto two lines.
+  grid-template-rows: 1fr auto;
+  align-items: end;
   padding: var(--form-gap-sm) 0;
   border: 0;
   border-right: var(--bs-border-width) solid var(--bs-border-color);

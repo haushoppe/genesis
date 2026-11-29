@@ -193,3 +193,54 @@ describe('detectWalletPlatform', () => {
       .toBe(WalletPlatform.Desktop);
   });
 });
+
+/**
+ * Closing the picker without connecting. ng-bootstrap rejects a modal's
+ * `result` on dismiss (Escape is reason 1, ModalDismissReasons.ESC), so the
+ * component has to take that path as a close: the picker opens again on the
+ * next click, and the rejection is handled (vitest fails the run on an
+ * unhandled one, as the browser guard fails an e2e lane on "Uncaught (in
+ * promise) 1").
+ */
+describe('WalletConnectComponent: dismissing the picker', () => {
+  it('opens again after an Escape dismiss', async () => {
+    TestBed.resetTestingModule();
+    const opened: Array<{ result: Promise<unknown> }> = [];
+    const open = vi.fn(() => {
+      // The shape NgbModalRef.result has after an Escape: rejected with 1.
+      const ref = { result: Promise.reject(1), close: () => undefined };
+      opened.push(ref);
+      return ref;
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: WalletService,
+          useValue: {
+            connectedWallet$: new BehaviorSubject<unknown>(null),
+            wallets$: new BehaviorSubject({ installedWallets: [], notInstalledWallets: [] }),
+            networkMismatch$: new BehaviorSubject(false),
+            expectedNetworkGroup: 'mainnet',
+            walletConnectRequested$: new Subject<void>(),
+            getInstalledWallets: () => ({ installedWallets: [], notInstalledWallets: [] }),
+          },
+        },
+        { provide: NgbModal, useValue: { open } },
+        { provide: ChangeDetectorRef, useValue: { markForCheck: () => undefined } },
+        { provide: cat21Config, useValue: { ordApiUrl: 'https://ord.example.test', cat21OrdApiUrl: 'https://cat21.example.test' } },
+      ],
+    });
+    const component = TestBed.runInInjectionContext(() => new WalletConnectComponent());
+    // No template in this setup, so the dialog's template ref is a stand-in.
+    (component as unknown as { connectTemplate: () => unknown }).connectTemplate = () => ({});
+
+    component.open();
+    await opened[0].result.catch((reason: unknown) => expect(reason).toBe(1));
+    await Promise.resolve();
+
+    component.open();
+    expect(open).toHaveBeenCalledTimes(2);
+    await opened[1].result.catch(() => undefined);
+  });
+});

@@ -178,7 +178,12 @@ export class WalletConnectComponent {
       ariaLabelledBy: 'wallet-connect-title',
       centered: true,
     });
-    this.modalRef.result.finally(() => { this.modalRef = undefined; });
+    // ng-bootstrap settles `result` on close and REJECTS it on dismiss (Escape
+    // with reason 1, a backdrop click, the X button). A dismiss is the reader
+    // closing the picker, an outcome like a close, so both paths clear the
+    // ref; a bare `.finally()` would leave the rejection unhandled.
+    const forget = (): void => { this.modalRef = undefined; };
+    this.modalRef.result.then(forget, forget);
   }
 
   closeModal(): void {

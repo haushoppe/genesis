@@ -254,24 +254,35 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     }
     const out: string[] = [];
     const cells = [...ledger.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')];
+    // Lines are read off the text (a Range), not the cell: a grid cell
+    // stretches to its row, so beside a two-line label every cell is two
+    // lines tall while its text is on one.
+    const range = document.createRange();
+    const textLines = (cell: Element): number[] => {
+      range.selectNodeContents(cell);
+      const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top));
+      return [...new Set(tops)].sort((a, b) => a - b);
+    };
     let wrapped = 0;
     for (const cell of cells) {
       const name = cell.getAttribute('data-testid') ?? (cell.textContent ?? '').trim();
-      const lineHeight = parseFloat(getComputedStyle(cell).lineHeight);
-      const r = cell.getBoundingClientRect();
-      if (r.width === 0) continue;
+      if (cell.getBoundingClientRect().width === 0) continue;
       if (cell.scrollWidth > cell.clientWidth + 0.5) out.push(`${name} is ${cell.scrollWidth} px in a ${cell.clientWidth} px cell`);
-      const lines = Math.round(r.height / lineHeight);
-      if (cell.classList.contains('ledger-value')) {
-        if (r.height > lineHeight * 1.5) out.push(`${name} breaks onto a second line`);
-        // On the first line of its row: its top is the row's top.
-        const label = cell.parentElement?.classList.contains('ledger-row')
-          ? cell.parentElement.querySelector('.ledger-label')
-          : [...cells].filter((c) => c.classList.contains('ledger-label') && Math.abs(c.getBoundingClientRect().top - r.top) < lineHeight).at(0);
-        if (!label) out.push(`${name} does not stand on its label's first line`);
-      } else if (lines > 1) {
-        wrapped++;
+      const lines = textLines(cell);
+      // Glyphs of two sizes on one line (the outpoint beside "Change") sit a
+      // few px apart; a second line is a line height down.
+      const half = parseFloat(getComputedStyle(cell).lineHeight) / 2;
+      if (cell.classList.contains('ledger-label')) {
+        if (lines.length > 1 && lines[lines.length - 1] - lines[0] > half) wrapped++;
+        continue;
       }
+      if (lines.length === 0) continue;
+      if (lines[lines.length - 1] - lines[0] > half) out.push(`${name} breaks onto a second line`);
+      // On its label's first line: the nearest label before it in the row.
+      let label = cell.previousElementSibling;
+      while (label && !label.classList.contains('ledger-label')) label = label.previousElementSibling;
+      const labelTop = label ? textLines(label)[0] : undefined;
+      if (labelTop === undefined || Math.abs(labelTop - lines[0]) > half) out.push(`${name} does not stand on its label's first line`);
     }
     if (ledger.scrollWidth > ledger.clientWidth + 0.5) out.push(`the ledger is ${ledger.scrollWidth - ledger.clientWidth} px wider than the column`);
     const overflow = document.documentElement.scrollWidth - window.innerWidth;

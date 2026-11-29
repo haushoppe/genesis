@@ -7,7 +7,7 @@ import { NgbModal, NgbModalRef, NgbPopover, NgbPopoverModule } from '@ng-bootstr
 import {
   CONNECT_BUTTON_ACCESSIBLE_NAME, CONNECT_BUTTON_LABEL, CONNECT_PANEL_HEADING,
   KnownOrdinalWallets, KnownOrdinalWalletType, makeWatchOnlyProbe,
-  WalletCapability, WalletPickerRow, walletPickerRows, WalletService,
+  WalletCapability, WalletPickerView, walletPickerView, WalletService,
   WatchOnlyScriptType,
 } from 'ordpool-sdk';
 
@@ -61,67 +61,27 @@ export class WalletConnectComponent {
   });
 
   /**
-   * The picker rows straight from the SDK: inscription-capable wallets
-   * reachable on this device, in matrix order, each tagged
-   * connect / install / open-in-app / connect-xpub with its button
-   * label. `walletPickerRows` runs its own provider detection over
-   * `window`; reading `this.wallets()` here is the recompute trigger so
-   * the rows re-evaluate while `wallets$` polls detection during the
-   * first seconds after load (a wallet extension can inject late).
+   * The connect dialog straight from the SDK's `walletPickerView`: the rows
+   * usable on this device (inscription-capable wallets, matrix order, each
+   * tagged connect / install / open-in-app / connect-xpub with its button
+   * label), the other platform's wallets under their heading, and the
+   * "No wallet detected" line exactly when no provider is detected. The page
+   * renders it verbatim. `walletPickerView` runs its own provider detection
+   * over `window`; reading `this.wallets()` here is the recompute trigger, so
+   * the view re-evaluates while `wallets$` polls detection during the first
+   * seconds after load (a wallet extension can inject late).
+   *
+   * The other platform's wallets are shown, not hidden: hiding them told
+   * someone holding Leather on a phone that we do not support Leather.
    */
-  protected readonly rows = computed<WalletPickerRow[]>(() => {
+  protected readonly view = computed<WalletPickerView>(() => {
     this.wallets(); // re-emit trigger: recompute when runtime detection changes
-    return walletPickerRows({
+    return walletPickerView({
       win: typeof window !== 'undefined' ? window : undefined,
       capability: WalletCapability.Inscription,
       currentUrl: typeof window !== 'undefined' ? window.location.href : undefined,
     });
   });
-
-  /**
-   * The wallets this device can actually use. The list proper.
-   *
-   * No heading of its own, deliberately: on a phone in an ordinary browser
-   * nothing is injected, so every row here is an Install and there is no
-   * connected row. That is the COMMON case, and a heading over it would be an
-   * orphan label on the majority screen.
-   */
-  protected readonly usableRows = computed(() => this.rows().filter((r) => r.reachableHere));
-
-  /**
-   * Wallets that exist and are supported, but not on this device.
-   *
-   * Shown, not hidden. Hiding them told someone holding Leather on a phone
-   * that we do not support Leather, while the same list happily advertised
-   * wallets they do not have. Discovery, not an affordance: names only, no
-   * buttons, not even disabled ones, since a disabled button is still
-   * announced as a button and still looks pressable.
-   */
-  protected readonly unreachableRows = computed(() => this.rows().filter((r) => !r.reachableHere));
-
-  /**
-   * The heading over that group.
-   *
-   * One heading covers the whole group, and that is provable rather than
-   * conventional: `walletPickerRows` derives every unreachable row's action
-   * from the single opposite platform, so on a phone they are all
-   * `use-on-desktop` and on a desktop all `use-on-mobile`. A mixed group
-   * cannot occur.
-   *
-   * No "we detected Desktop" sentence anywhere: detection is user-agent based,
-   * so an unusual device would read a visibly wrong claim about itself.
-   */
-  protected readonly unreachableHeading = computed(() =>
-    this.unreachableRows()[0]?.action === 'use-on-mobile'
-      ? 'Also supported on mobile'
-      : 'Also supported on desktop',
-  );
-
-  /** True when no offered wallet has a provider detected. Drives the
-   *  "no wallet detected" hint under the list. */
-  protected readonly noneInstalled = computed(
-    () => !this.rows().some((r) => r.action === 'connect'),
-  );
 
   /** True when the connected wallet's address prefix doesn't match
    *  the configured network (mainnet/regtest/testnet). Drives the

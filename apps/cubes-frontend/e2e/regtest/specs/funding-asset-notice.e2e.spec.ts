@@ -47,7 +47,7 @@ import {
   waitForOrdStockSync,
   getStockOrdContent,
 } from 'ordpool-sdk/e2e';
-import { recommendedFeesFixture } from 'ordpool-sdk';
+import { recommendedFeesFixture, shortenIdentifier } from 'ordpool-sdk';
 
 const EXT_PATH = path.resolve(__dirname, '../extensions/leather');
 const RESULTS_DIR = path.resolve(__dirname, '../../../test-results-regtest');
@@ -253,7 +253,7 @@ test('funding-notice: a separate-address wallet is told what the coin carries an
   // Names the SPECIFIC asset. "A notice appeared" would pass against a notice
   // describing a different coin.
   // Shortened in the middle, the full inscription id in title.
-  await expect(notice).toContainText(`${dirty.assetId.slice(0, 6)}...${dirty.assetId.slice(-6)}`);
+  await expect(notice).toContainText(`Inscription ${shortenIdentifier(dirty.assetId)}`);
   await expect(notice.locator(`[title="${dirty.assetId}"]`)).toHaveCount(1);
 
   // Both in ONE viewport, because enabled is not permission to bury the notice.

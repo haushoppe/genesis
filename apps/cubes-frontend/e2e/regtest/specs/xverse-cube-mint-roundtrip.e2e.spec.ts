@@ -322,7 +322,7 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   await openDetails(cubes, 'mint-advanced');
   // The funding outpoint shortened in the middle, the full outpoint in title.
   const source = cubes.locator('[data-testid="mint-found-funds-source"]');
-  await expect(source).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
+  await expect(source).toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
   await expect(source).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   // Each part of the price on its own line, in the family money shape.
   for (const part of ['commit-fee', 'reveal-fee', 'postage', 'change']) {

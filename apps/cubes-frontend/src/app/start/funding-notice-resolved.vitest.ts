@@ -51,6 +51,8 @@ vi.mock('../../environments/environment', async () => {
 
 import {
   Cat21SdkConfig,
+  CoinCardContentLine,
+  CoinCardView,
   Cat21Service,
   catOutputFixture,
   cleanOutputFixture,
@@ -64,6 +66,7 @@ import {
   Network,
   OutputFixture,
   RARE_SAT_MAX_RANGES,
+  shortenIdentifier,
   toScureNetwork,
   TxnOutput,
   UtxoContentScanner,
@@ -76,7 +79,6 @@ import { Transaction } from '@scure/btc-signer';
 
 import { environment } from '../../environments/environment';
 import { bitcoinNetwork, cat21Config } from '../shared/sdk-tokens';
-import { FundingAssetRow } from './funding-asset-rows';
 import { SideImageProbeService } from './side-image-probe.service';
 import { StartComponent } from './start.component';
 
@@ -182,10 +184,10 @@ interface StartView {
   fundingRecommendation(): InscribeSnapshot['fundingRecommendation'];
   effectiveFundingUtxo(): TxnOutput | null;
   fundingAssetNotice(): boolean;
-  noticeAssetRows(): FundingAssetRow[];
+  noticeLines(): CoinCardContentLine[];
   fundingExpertCause(): ExpertRequiredCause | null;
   fundingScanning(): boolean;
-  bestFitUnpicked(): TxnOutput | null;
+  coinCards(): { row: { utxo: TxnOutput }; view: CoinCardView }[];
   canMint(): boolean;
   mintState(): string;
   simulations(): unknown[];
@@ -196,7 +198,6 @@ interface StartView {
   droppedSelection(): { txid: string; vout: number; reason: string } | null;
   selectedUtxo(): TxnOutput | null;
   pickerRows(): { utxo: TxnOutput; scan: UtxoScanState }[];
-  assetRows(row: { scan: UtxoScanState }): FundingAssetRow[];
   pickUtxo(utxo: TxnOutput): void;
   mintFormData: { update(fn: (v: Record<string, unknown>) => Record<string, unknown>): void };
 }
@@ -251,10 +252,14 @@ async function settled(component: StartView): Promise<void> {
 }
 
 /** The labels of the notice rows, which is what a reader sees listed. */
-// The identifier each notice row names, in full: an inscription row shows its
+// The identifier each notice line names, in full: an inscription line shows its
 // id shortened and carries the whole id in `title`, which is what tells two
-// inscriptions apart. The shortened text is pinned in funding-asset-rows.vitest.ts.
-const labels = (component: StartView) => component.noticeAssetRows().map((r) => r.title ?? r.label);
+// inscriptions apart. The shortened text is the SDK's (coinAssetLines).
+const labels = (component: StartView) => component.noticeLines().map((l) => l.title ?? l.text);
+
+/** Each card's badge by outpoint, which is what the picker marks. */
+const badges = (component: StartView) =>
+  Object.fromEntries(component.coinCards().map((c) => [c.view.outpoint, c.view.badge]));
 
 describe('the funding notice describes the coin that will be spent', () => {
   beforeEach(() => {
@@ -326,7 +331,7 @@ describe('the funding notice describes the coin that will be spent', () => {
     expect(labels(component)).toEqual([BIG_INSCRIPTION]);
   });
 
-  it('marks ord\'s best fit in the picker while the mint is blocked', async () => {
+  it('marks ord\'s best fit in the picker while the mint is blocked, and checks the coin the reader picks', async () => {
     stubNetwork(ONE_ADDRESS.payment, {
       small: inscribedOutputFixture(SMALL_INSCRIPTION),
       big: inscribedOutputFixture(BIG_INSCRIPTION),
@@ -337,16 +342,27 @@ describe('the funding notice describes the coin that will be spent', () => {
     // Nothing is picked, so without the best-fit mark the reader is told to
     // choose a coin with nothing to go on.
     expect(component.effectiveFundingUtxo()).toBeNull();
-    expect(component.bestFitUnpicked()).toMatchObject({ txid: SMALL.txid, vout: SMALL.vout });
+    expect(badges(component)).toEqual({
+      [`${SMALL.txid}:${SMALL.vout}`]: 'Best fit, not picked',
+      [`${BIG.txid}:${BIG.vout}`]: null,
+    });
 
-    // Once a coin is resolved the Selected badge marks it, so the best-fit
-    // mark goes away rather than sitting beside it on another row.
+    // After a deliberate pick of the other coin the picked card is the checked
+    // one, and the best-fit coin keeps its mark: the SDK's coinCardView reads
+    // the badge from the recommendation alone, which stays expert-required.
     component.pickUtxo(BIG);
     await vi.waitFor(() => {
       TestBed.tick();
       if (component.effectiveFundingUtxo()?.txid !== BIG.txid) throw new Error('pick not resolved yet');
     }, { timeout: 5_000, interval: 25 });
-    expect(component.bestFitUnpicked()).toBeNull();
+    expect(badges(component)).toEqual({
+      [`${SMALL.txid}:${SMALL.vout}`]: 'Best fit, not picked',
+      [`${BIG.txid}:${BIG.vout}`]: null,
+    });
+    expect(component.coinCards().map((c) => [c.view.outpoint, c.view.picked])).toEqual([
+      [`${SMALL.txid}:${SMALL.vout}`, false],
+      [`${BIG.txid}:${BIG.vout}`, true],
+    ]);
   });
 
   /**
@@ -459,7 +475,9 @@ describe('the funding notice describes the coin that will be spent', () => {
     const pickerRowFor = (component: StartView, coin: TxnOutput) => {
       const row = component.pickerRows().find((r) => r.utxo.txid === coin.txid && r.utxo.vout === coin.vout);
       if (!row) throw new Error(`no picker row for ${coin.txid}`);
-      return component.assetRows(row);
+      const card = component.coinCards().find((c) => c.row.utxo.txid === coin.txid && c.row.utxo.vout === coin.vout);
+      if (!card) throw new Error(`no card for ${coin.txid}`);
+      return card.view.contentLines;
     };
 
     it('with the number, both say "Cat #N" and link the cat page', async () => {
@@ -474,11 +492,11 @@ describe('the funding notice describes the coin that will be spent', () => {
       // behind a notice, which is where the reader has to recognise the cat.
       expect(component.fundingAssetNotice()).toBe(true);
       expect(component.effectiveFundingUtxo()).toMatchObject({ txid: SMALL.txid, vout: SMALL.vout });
-      const catFour = { kind: 'cat', label: 'Cat #4242', href: 'https://cat21.space/cat/4242' };
-      expect(component.noticeAssetRows()).toEqual([catFour]);
+      const catFour = { text: 'Cat #4242', title: CAT_SMALL, href: 'https://cat21.space/cat/4242' };
+      expect(component.noticeLines()).toEqual([catFour]);
       expect(pickerRowFor(component, SMALL)).toEqual([catFour]);
       // Cat #0 is a number too.
-      expect(pickerRowFor(component, BIG)).toEqual([{ kind: 'cat', label: 'Cat #0', href: 'https://cat21.space/cat/0' }]);
+      expect(pickerRowFor(component, BIG)).toEqual([{ text: 'Cat #0', title: CAT_BIG, href: 'https://cat21.space/cat/0' }]);
     });
 
     it('without it, the cat is still listed, the way it reads without a number', async () => {
@@ -494,9 +512,9 @@ describe('the funding notice describes the coin that will be spent', () => {
       expect(component.fundingAssetNotice()).toBe(true);
       // catOutputFixture's cats ride the first sat of its range. The notice
       // and the picker row read two sources and show the same link.
-      const counted = { kind: 'cat', label: '1 CAT-21 cat', href: 'https://cat21.space/sat/1002000000001' };
-      expect(component.noticeAssetRows()).toEqual([counted]);
-      expect(pickerRowFor(component, SMALL)).toEqual([counted]);
+      const unnumbered = { text: `Cat ${shortenIdentifier(CAT_SMALL)}`, title: CAT_SMALL, href: 'https://cat21.space/sat/1002000000001' };
+      expect(component.noticeLines()).toEqual([unnumbered]);
+      expect(pickerRowFor(component, SMALL)).toEqual([unnumbered]);
     });
   });
 

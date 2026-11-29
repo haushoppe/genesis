@@ -8,12 +8,20 @@ import {
   AUTO_SCAN_MAX_VALUE_SAT,
   BITCOIN_MIN_RELAY_FEE_SAT_PER_VBYTE,
   Cat21Service,
+  CoinCardContentLine,
+  coinAssetLines,
+  coinCardView,
+  CoinCardView,
+  COIN_LIST_ARIA_LABEL,
   CONNECT_PANEL_HEADING,
   InscribeMintOrchestrator,
   InscribePreview,
   InscribeRevealPendingError,
   isFundingSelectionChangedError,
   isRelayableFeeRate,
+  outpointKey,
+  shortenIdentifier,
+  toAssetDetail,
   InscribeSnapshot,
   InscribeUtxoSimulation,
   InscribeWalletContext,
@@ -30,7 +38,7 @@ import {
   esploraInscribeTransport,
   ExpertRequiredCause,
   expertRequiredCause,
-  classifyCandidateFee,
+  formatSatAmount,
   formatSats,
   formatSatsWithUsd,
   getAddressNetwork,
@@ -52,7 +60,7 @@ import { CubesDataService } from '../services/cubes-data/cubes-data.service';
 import { cubeListQueryParams, CubeSort, toCubePage, toCubeSort } from '../services/cubes-data/cube-order';
 import { CubeSuggestionService } from '../services/cubes-data/cube-suggestion.service';
 import { allSidesFilled, pickSides, SIDE_KEYS, SideValues, suggestionMayReplace } from './suggestion-replaces';
-import { assetDetailRows, FundingAssetRow, fundingAssetRows } from './funding-asset-rows';
+import { CoinCard } from './coin-card';
 import { FundingDroppedSelection } from './funding-dropped-selection';
 import { FundingExpertRequired } from './funding-expert-required';
 import { MintError } from './mint-error';
@@ -208,6 +216,7 @@ function scanForUtxo(
     DatePipe,
     SlicePipe,
     ShortIdPipe,
+    CoinCard,
     FundingDroppedSelection,
     FundingExpertRequired,
     MintError,
@@ -645,11 +654,14 @@ export class StartComponent {
    */
   protected readonly fundingAssetNotice = computed(() => this.fundingPanel().kind === 'notice');
 
-  /** What that coin carries, as display rows. */
-  protected readonly noticeAssetRows = computed<FundingAssetRow[]>(() => {
+  /**
+   * What that coin carries, one line per asset in the SDK's words
+   * (`coinAssetLines`), the same lines its card shows.
+   */
+  protected readonly noticeLines = computed<CoinCardContentLine[]>(() => {
     const panel = this.fundingPanel();
     if (panel.kind !== 'notice' || !panel.assets) return [];
-    return assetDetailRows(panel.assets, this.runeEtchings.etchings());
+    return coinAssetLines(panel.assets, { runeEtchingTxid: this.runeEtchingTxid });
   });
 
   /** True when the SDK blocks the mint until the reader picks a coin. Surfaces the picker. */
@@ -667,18 +679,6 @@ export class StartComponent {
    * cause the wallet does not have.
    */
   protected readonly fundingScanning = computed(() => this.fundingPanel().kind === 'scanning');
-
-  /**
-   * The coin the SDK recommends while no coin is resolved, which is the
-   * `expert-required` case: the mint is blocked, the reader has to choose, and
-   * the picker owes them ord's own best fit for the amount
-   * (`select_cardinal_utxo`) as a starting point. Null once a coin is resolved,
-   * where the Selected / Auto-picked badge marks it instead.
-   */
-  protected readonly bestFitUnpicked = computed<TxnOutput | null>(() => {
-    if (this.effectiveFundingUtxo()) return null;
-    return this.fundingRecommendation().recommended ?? null;
-  });
 
   /** The viable-row for the effective funding coin (manual pick or auto pick),
    *  for the cost breakdown. */
@@ -819,38 +819,55 @@ export class StartComponent {
     });
   });
 
-  /**
-   * How the family READS this row's fee: normal, overpay, overpay-unknown or
-   * unavailable.
-   *
-   * Shared rather than derived here. Four surfaces each had their own version
-   * of "is this coin over-paying", and they disagreed: cubes rendered nothing
-   * when the fold was unknown, cat21-indexer grew a fourth state, ordpool
-   * collapsed unknown into normal. The FIELD was never the unit of agreement;
-   * the interpretation had to be too.
-   */
-  protected feeReading(row: PickerRow): ReturnType<typeof classifyCandidateFee> {
-    return classifyCandidateFee({
-      txid: row.utxo.txid,
-      vout: row.utxo.vout,
-      finalFeeSats: row.simulation?.totalFeeSats ?? null,
-      vsize: null,
-      absorbedSubDustSats: row.simulation?.commitAbsorbedSubDustSats ?? null,
-    });
-  }
+  /** The txid that etched a rune, once the lookup has answered, for the rune line's link. */
+  private readonly runeEtchingTxid = (name: string): string | null => this.runeEtchings.etchings().get(name) ?? null;
 
   /**
-   * What picking this coin costs, in the family money shape.
-   *
-   * The qualifier trails the number rather than splitting the label from it, so
-   * the fee column still scans as a column. It says commit + reveal because a
-   * cube is TWO transactions: comparing this figure against a single-tx fee on
-   * another surface without that word compares two different things.
+   * The coin list's cards, every string from the SDK's `coinCardView` (HQ
+   * FORM-CONCEPT.md, "The coin list"): amount, badge, fee and outpoint, what
+   * the coin carries, why it cannot be picked, its status notes. The page owns
+   * the layout and the radio only. The fee row is this coin's simulation: the
+   * fee of commit and reveal together and the sub-dust change the commit folds
+   * into it; a coin that cannot fund the mint has none.
    */
-  protected rowFeeLabel(row: PickerRow): string {
-    if (row.simulation === null) return '';
-    return `${formatSatsWithUsd(row.simulation.totalFeeSats, this.btcUsdResource.value() ?? null)} (commit + reveal)`;
-  }
+  protected readonly coinCards = computed<{ row: PickerRow; view: CoinCardView }[]>(() => {
+    const rec = this.fundingRecommendation();
+    const eff = this.effectiveFundingUtxo();
+    const rate = this.mintFormData().feeRate;
+    return this.pickerRows().map((row) => {
+      const scan = row.scan;
+      return {
+        row,
+        view: coinCardView(
+          {
+            txid: row.utxo.txid,
+            vout: row.utxo.vout,
+            value: row.utxo.value,
+            bucket: row.bucket,
+            assets: scan.kind === 'scanned-with-assets' ? toAssetDetail(scan.content) : undefined,
+            status: row.utxo.status,
+          },
+          {
+            feeRate: isRelayableFeeRate(rate) ? rate : null,
+            recommendation: { status: rec.status, recommended: rec.recommended ?? null },
+            pickedOutpoint: eff ? outpointKey(eff) : null,
+            fee: {
+              txid: row.utxo.txid,
+              vout: row.utxo.vout,
+              finalFeeSats: row.simulation?.totalFeeSats ?? null,
+              vsize: row.simulation?.combinedVsize ?? null,
+              absorbedSubDustSats: row.simulation?.commitAbsorbedSubDustSats ?? null,
+            },
+            runeBalances: scan.kind === 'scanned-with-assets' ? scan.content.runes : null,
+            runeEtchingTxid: this.runeEtchingTxid,
+          },
+        ),
+      };
+    });
+  });
+
+  /** The coin list's accessible group label, the SDK's. */
+  protected readonly coinListAriaLabel = COIN_LIST_ARIA_LABEL;
 
   /**
    * The size of commit plus reveal for the coin this mint spends, in vB, as
@@ -867,6 +884,16 @@ export class StartComponent {
    */
   protected count(n: number): string {
     return formatSats(n);
+  }
+
+  /** A sat amount as every family surface writes it (`formatSatAmount`): "21 000 sat". */
+  protected sat(n: number): string {
+    return formatSatAmount(n);
+  }
+
+  /** An identifier shortened the family's way (`shortenIdentifier`), the full value in `title`. */
+  protected short(id: string): string {
+    return shortenIdentifier(id);
   }
 
   /**
@@ -1402,17 +1429,6 @@ export class StartComponent {
     return !!eff && eff.txid === row.utxo.txid && eff.vout === row.utxo.vout;
   }
 
-  /**
-   * "Recommended" on the coin the SDK recommends (ord's best fit,
-   * `select_cardinal_utxo`), in place. Never on a blocked mint: there the
-   * recommendation is a coin the reader has to decide about, not advice.
-   */
-  protected isRecommended(row: PickerRow): boolean {
-    const rec = this.fundingRecommendation();
-    if (rec.status === 'expert-required' || !rec.recommended) return false;
-    return rec.recommended.txid === row.utxo.txid && rec.recommended.vout === row.utxo.vout;
-  }
-
   /** "Try again" on a blocked mint whose covering coins could not be checked. */
   retryFailedScans() {
     for (const row of this.pickerRows()) {
@@ -1443,13 +1459,6 @@ export class StartComponent {
     // recomputes right away rather than after the 150 ms form debounce.
     this.mintFormData.update((v) => ({ ...v, feeRate: rate }));
     this.orch.setFeeRate(rate);
-  }
-
-  /** What a flagged coin carries, as display rows (see `funding-asset-rows.ts`).
-   *  Reads the resolved etchings, so a rune row gains its link as the lookup
-   *  answers rather than the panel waiting for it. */
-  assetRows(row: { scan: UtxoScanState }): FundingAssetRow[] {
-    return fundingAssetRows(row.scan, this.runeEtchings.etchings());
   }
 
   mintAnother() {

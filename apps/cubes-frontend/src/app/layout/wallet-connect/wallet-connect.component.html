@@ -14,7 +14,7 @@
     <div class="connect-stack" data-testid="wallet-picker">
       <p class="connect-intro" data-testid="wallet-picker-detected" ngbAutofocus tabindex="-1">Connect a wallet to mint your cube.</p>
       <ul class="connect-list" data-testid="wallet-picker-list">
-        @for (row of usableRows(); track row.wallet) {
+        @for (row of view().here; track row.wallet) {
           <li class="connect-row" [attr.data-testid]="'wallet-row-' + row.wallet">
             <img class="connect-logo" [src]="row.logo" alt="" width="22" height="22">
             <span class="connect-name">{{ row.label }}</span>
@@ -75,11 +75,11 @@
            detected Desktop" sentence, because detection is user-agent based
            and an unusual device would read a visibly wrong claim about
            itself; the heading says enough. -->
-      @if (unreachableRows().length) {
+      @if (view().otherPlatform; as other) {
         <div class="connect-group" data-testid="wallet-picker-also-supported">
-          <p class="connect-heading">{{ unreachableHeading() }}</p>
+          <p class="connect-heading">{{ other.heading }}</p>
           <ul class="connect-list connect-list-muted">
-            @for (row of unreachableRows(); track row.wallet) {
+            @for (row of other.rows; track row.wallet) {
               <li class="connect-row" [attr.data-testid]="'wallet-unreachable-' + row.wallet">
                 <img class="connect-logo" [src]="row.logo" alt="" width="22" height="22">
                 <span class="connect-name">{{ row.label }}</span>
@@ -89,10 +89,8 @@
         </div>
       }
 
-      @if (noneInstalled()) {
-        <p class="connect-empty" data-testid="wallet-picker-empty">
-          No wallet detected in this browser.
-        </p>
+      @if (view().noWalletLine; as line) {
+        <p class="connect-empty" data-testid="wallet-picker-empty">{{ line }}</p>
       }
     </div>
 

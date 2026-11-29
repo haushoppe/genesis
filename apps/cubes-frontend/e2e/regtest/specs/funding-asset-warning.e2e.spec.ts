@@ -12,6 +12,7 @@ import { test, expect, Browser, Page } from '@playwright/test';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { randomBytes } from '@noble/hashes/utils';
+import { shortenIdentifier } from 'ordpool-sdk';
 
 import {
   connectWatchOnly,
@@ -163,27 +164,27 @@ for (const asset of ASSETS) {
   } else if (asset === 'rune') {
     await expect(picker).toContainText(dirty.assetId);
   } else if (asset === 'rareSat') {
+    // The SDK's line names rarity and block; the sat number that identifies
+    // it is in the title and in the link to its sat page.
     await expect(picker).toContainText(/Rare sat · /);
-    await expect(picker).toContainText(dirty.assetId);
+    await expect(picker.locator(`a[href$="/sat/${dirty.assetId}"]`)).toHaveCount(1);
+    await expect(picker.locator(`[title*="sat ${dirty.assetId} "]`)).toHaveCount(1);
   } else {
-    // An inscription id is shortened in the middle, the full id in title.
-    await expect(picker).toContainText(`${dirty.assetId.slice(0, 6)}...${dirty.assetId.slice(-6)}`);
+    // An inscription id is shortened the family's way (the SDK's
+    // shortenIdentifier), the full id in title.
+    await expect(picker).toContainText(`Inscription ${shortenIdentifier(dirty.assetId)}`);
     await expect(picker.locator(`[title="${dirty.assetId}"]`)).toHaveCount(1);
   }
 
-  // THE FEE COLUMN. Per-coin cost is a consequence of picking that coin exactly
-  // as its assets are, so it belongs on the row. The qualifier is not decoration
-  // here: a cube is commit + reveal, and the same figure on a mint surface is
-  // one transaction, so the word is what stops a reader comparing two different
-  // things across two sites.
+  // THE FEE LINE. Per-coin cost is a consequence of picking that coin exactly
+  // as its assets are, so it belongs on the card: the SDK's meta line, the fee
+  // in the family amount shape and the coin's outpoint after it, the full
+  // outpoint in title.
   if (asset === 'inscription') {
-    const fee = page.locator('[data-testid="mint-row-fee"]').first();
-    await expect(fee).toBeVisible();
-    await expect(fee).toContainText('(commit + reveal)');
-    // The family money shape: space-grouped sats. The fiat half is absent when
-    // no rate is known, and must never appear as 0 or a dash.
-    await expect(fee).toContainText(/\d[\d\u202f\u00a0 ]* sat/);
-    await expect(fee).not.toContainText(/~\$0\b|~\$-|\(\s*-\s*\)/);
+    const meta = page.locator('[data-testid^="mint-row-meta-"]').first();
+    await expect(meta).toBeVisible();
+    await expect(meta).toHaveText(/^Fee \d{1,3}( \d{3})* sat(, including \d{1,3}( \d{3})* sat of change too small to send back)? · [0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
+    await expect(meta).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   }
 
   // The EXPERT state: the reader overrides the block by picking the coin the
@@ -198,7 +199,7 @@ for (const asset of ASSETS) {
     // The picked coin is named by outpoint under "Paid from" in Details, the
     // txid shortened in the middle and the full outpoint in title.
     const paidFrom = page.locator('[data-testid="mint-found-funds-source"]');
-    await expect(paidFrom).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
+    await expect(paidFrom).toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
     await expect(paidFrom).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
     fs.mkdirSync(STATE_SHOTS, { recursive: true });
     await page.locator('[data-testid="mint-checkout"]').screenshot({

@@ -12,6 +12,7 @@ import { randomBytes } from '@noble/hashes/utils';
 
 import {
   changeDustFloor,
+  formatSatAmount,
   getDummyKeypair,
   Network,
   prepareInscribeFundingInput,
@@ -156,7 +157,8 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   // looks like the feature is absent rather than not rendered yet.
   await expect(page.locator('[data-testid^="mint-expert-row-"]').first()).toBeVisible();
 
-  const overpay = page.locator('[data-testid="mint-row-overpay"]').first();
+  // The over-pay reads in the card's fee line, in the SDK's words.
+  const overpay = page.locator('[data-testid^="mint-row-meta-"]', { hasText: 'change too small to send back' }).first();
   await expect(
     overpay,
     `a coin at ${bandSats} sat (measured requirement ${fundingRequirementSats} + half the ${floor}-sat dust floor) must land in the fold band`,
@@ -166,7 +168,7 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   // coin's realised fee and a roomy coin's, so asserting it names a real
   // quantity rather than "something was flagged".
   const folded = Math.floor(floor / 2);
-  await expect(overpay).toContainText(`over-pays ${folded}`);
+  await expect(overpay).toContainText(`including ${formatSatAmount(folded)} of change too small to send back`);
   await stateShots(page, overpay, 'funding-dust-band');
 
   errorGuard.assertClean();

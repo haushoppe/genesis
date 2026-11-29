@@ -186,14 +186,16 @@ export const FEE_STRIP_RESERVE_PX = 4;
 /** One fee-strip measurement: what is wrong, and each segment's tightest side. */
 export interface FeeStripReading {
   violations: string[];
-  /** Per segment test id: the smaller gap, in px, between any line of its text and its content box. */
+  /** Per segment test id: the smallest gap, in px, between any word of its text and the segment's inner border edge. */
   reserves: Record<string, number>;
 }
 
 /**
- * The fee strip at any width (HQ FORM-CONCEPT.md, "Fee rate"). Every line of
- * each segment's text, read with a Range, keeps FEE_STRIP_RESERVE_PX to both
- * sides of the segment's content box; a label may break between words, never
+ * The fee strip at any width (HQ FORM-CONCEPT.md, "Fee rate"). Every word of
+ * each segment, read with a Range on its text node, keeps FEE_STRIP_RESERVE_PX
+ * to both inner edges of the segment's border (its padding counts as room;
+ * the label and the rate are grid items as wide as the segment, so their
+ * element boxes say nothing about the text); a label may break between words, never
  * inside one; every segment stays inside the strip; and the rates of a row of
  * segments stand on one baseline (within 1 px). The strip clips its overflow,
  * so text pushed past a segment is hidden rather than scrolled, and only the
@@ -211,22 +213,21 @@ export async function feeStripReading(bar: Locator): Promise<FeeStripReading> {
       const box = segment.getBoundingClientRect();
       if (box.left < stripBox.left - 0.5 || box.right > stripBox.right + 0.5) violations.push(`${name} runs out of the strip`);
       const style = getComputedStyle(segment);
-      const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-      const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
-      range.selectNodeContents(segment);
-      const lines = [...range.getClientRects()].filter((r) => r.width > 0);
-      const tightest = Math.min(...lines.map((r) => Math.min(r.left - left, right - r.right)));
-      reserves[name] = +tightest.toFixed(1);
-      if (tightest < reserve - 0.05) violations.push(`${name} keeps ${tightest.toFixed(1)} px beside its text, under ${reserve}`);
+      const left = box.left + parseFloat(style.borderLeftWidth);
+      const right = box.right - parseFloat(style.borderRightWidth);
+      let tightest = Infinity;
       const walker = document.createTreeWalker(segment, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
           range.setStart(node, word.index ?? 0);
           range.setEnd(node, (word.index ?? 0) + word[0].length);
-          const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
-          if (tops.size > 1) violations.push(`"${word[0]}" in ${name} breaks inside the word`);
+          const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+          if (new Set(rects.map((r) => Math.round(r.top))).size > 1) violations.push(`"${word[0]}" in ${name} breaks inside the word`);
+          for (const r of rects) tightest = Math.min(tightest, r.left - left, right - r.right);
         }
       }
+      reserves[name] = +tightest.toFixed(1);
+      if (tightest < reserve - 0.05) violations.push(`${name} keeps ${tightest.toFixed(1)} px beside its text, under ${reserve}`);
       const rate = segment.querySelector('strong');
       if (rate) rateBottoms.push({ top: Math.round(box.top), bottom: rate.getBoundingClientRect().bottom, name });
     }

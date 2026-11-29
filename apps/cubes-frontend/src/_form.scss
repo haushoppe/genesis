@@ -121,7 +121,9 @@
   // of a row stand on one baseline when one label breaks onto two lines.
   grid-template-rows: 1fr auto;
   align-items: end;
-  padding: var(--form-gap-sm) 0;
+  // Room beside the text on both sides, so a label that just fits on one
+  // line breaks between words instead of touching the segment's edges.
+  padding: var(--form-gap-sm);
   border: 0;
   border-right: var(--bs-border-width) solid var(--bs-border-color);
   background: var(--bs-secondary-bg);

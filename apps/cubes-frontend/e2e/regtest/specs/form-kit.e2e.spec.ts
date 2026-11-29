@@ -171,14 +171,17 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
       await page.screenshot({ path: `${STATE_SHOTS}/form-clean-fee-strip-320.png` });
     }
   }
-  // The check itself can fail, at 320 px: padding that leaves the tightest
-  // segment 3 px beside its text, 1 px under the reserve, is named, and so is
-  // one rate set 2 px lower than the others of its row.
-  const tightest = Math.min(...Object.values((await feeStripReading(feeBar)).reserves));
-  const cut = tightest - (FEE_STRIP_RESERVE_PX - 1);
-  await feeBar.evaluate((el, px) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = `${px}px`; }), cut);
-  expect((await feeStripReading(feeBar)).violations).toContainEqual(expect.stringMatching(/keeps \d+\.\d px beside its text, under 4$/));
-  await feeBar.evaluate((el) => el.querySelectorAll<HTMLElement>('.fee-bar-segment').forEach((seg) => { seg.style.paddingInline = ''; }));
+  // The check itself can fail, at 320 px. The tightest segment's word is
+  // centred with R px each side; padding of 2R - 3 px leaves it less room
+  // than its width, so it starts at the padding and ends 3 px from the edge,
+  // 1 px under the reserve. And one rate set 2 px lower than its row is named.
+  const reserves = (await feeStripReading(feeBar)).reserves;
+  const [tightName, tightReserve] = Object.entries(reserves).sort((a, b) => a[1] - b[1])[0];
+  const tightSegment = page.getByTestId(tightName);
+  await tightSegment.evaluate((el: HTMLElement, px) => { el.style.paddingInline = `${px}px`; }, 2 * tightReserve - (FEE_STRIP_RESERVE_PX - 1));
+  // The reading is rounded to 0.1 px, so the 3 px lands within 0.1 of it.
+  expect((await feeStripReading(feeBar)).violations).toContainEqual(expect.stringMatching(new RegExp(`^${tightName} keeps (2\\.9|3\\.0|3\\.1) px beside its text, under 4$`)));
+  await tightSegment.evaluate((el: HTMLElement) => { el.style.paddingInline = ''; });
   const highRate = page.getByTestId('fee-tier-fast').locator('strong');
   await highRate.evaluate((el: HTMLElement) => { el.style.position = 'relative'; el.style.top = '2px'; });
   expect((await feeStripReading(feeBar)).violations).toContainEqual(expect.stringMatching(/^the rates of the row at .* stand 2\.0 px apart/));

@@ -324,7 +324,6 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   const source = cubes.locator('[data-testid="mint-found-funds-source"]');
   await expect(source).toHaveText(/^[0-9a-f]{6}\.\.\.[0-9a-f]{6}:\d+$/);
   await expect(source).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
-  await expect(cubes.locator('[data-testid="mint-found-funds-available"]')).toHaveText(/^\d{1,3}( \d{3})* sat$/);
   // Each part of the price on its own line, in the family money shape.
   for (const part of ['commit-fee', 'reveal-fee', 'postage', 'change']) {
     await expect(cubes.locator(`[data-testid="mint-found-funds-${part}"]`)).toHaveText(/^\d[\d\u202f\u00a0 ]* sat( \(~\$[\d.,]+\))?$/);

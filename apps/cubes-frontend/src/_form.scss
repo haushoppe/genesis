@@ -173,14 +173,6 @@
   margin-bottom: var(--form-gap-sm);
 }
 
-// "Paid from": one line on the left edge, the coin, its value and "Change" at
-// its end, wrapping as text at phone width.
-.paid-from {
-  font-size: var(--form-text-small);
-  color: var(--bs-secondary-color);
-  overflow-wrap: anywhere;
-}
-
 // The ledger: labels on the left edge, numbers right-aligned in their column,
 // the last column ending on the right edge.
 .ledger {

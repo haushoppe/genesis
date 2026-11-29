@@ -1,4 +1,4 @@
-import { Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 /**
  * The form kit's geometry (HQ FORM-CONCEPT.md, "Spacing, alignment, type"),

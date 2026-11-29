@@ -288,28 +288,14 @@
                 <app-funding-dropped-selection [dropped]="dropped" [replacement]="effectiveFundingUtxo()" />
               }
 
-              @if (effectiveFundingUtxo(); as sel) {
-                <!-- The coin, its value and Change as one line on the left
-                     edge, Change at its end. -->
-                <p class="paid-from" data-testid="mint-paid-from">
-                  Paid from
-                  <span class="font-monospace text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
-                  · <span class="text-nowrap" data-testid="mint-found-funds-available">{{ count(sel.value) }} sat</span>
-                  · <button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
-                </p>
-                @if (pickHonoured()) {
-                  <p class="form-small form-muted" data-testid="mint-picked-note">You picked this coin.</p>
-                } @else if (!fundingAssetNotice()) {
-                  <!-- Nothing to say about the coin when the notice below names
-                       what it carries: a second sentence about the same coin
-                       is a second notice. -->
-                  <p class="form-small form-muted">The recommended coin. It carries no inscription, rune, cat or rare sat.</p>
-                }
-                @if (selectedRow(); as selRow) {
-                  <!-- Each part of the price in sats and fiat (HQ
-                       FORM-CONCEPT.md, "Cost line"), all from the SDK's
-                       simulation and preview of this coin; the size last. -->
-                  <div class="ledger" data-testid="mint-ledger">
+              <!-- The breakdown, in sats and fiat (HQ FORM-CONCEPT.md, "Cost
+                   line"), all from the SDK's simulation and preview of this
+                   coin, then the size and the relay limit, and last the coin it
+                   is paid from with "Change", the one way into the coin list
+                   from a clean form. -->
+              @if (effectiveFundingUtxo() || revealVerdict()) {
+                <div class="ledger" data-testid="mint-ledger">
+                  @if (selectedRow(); as selRow) {
                     <span class="ledger-label" title="The network fee of the first transaction, which pays for the reveal">Commit</span>
                     <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ money(selRow.simulation.commitFeeSats) }}</span>
                     <!-- The reveal's network fee plus the tip to HAUS HOPPE, as
@@ -333,24 +319,42 @@
                     }
                     <span class="ledger-label">Size</span>
                     <span class="ledger-value" data-testid="mint-found-funds-vsize">commit {{ count(selRow.simulation.commitVsize) }} vB + reveal {{ count(selRow.simulation.revealVsize) }} vB</span>
-                  </div>
-                }
+                  }
+
+                  <!-- How much of the relay limit the reveal uses
+                       (MAX_STANDARD_TX_WEIGHT), from the SDK's verdict. Plain
+                       unless the SDK refuses the reveal as too heavy; then the
+                       reason stands above the button too. -->
+                  @if (revealVerdict(); as verdict) {
+                    <span class="ledger-label">Relay limit</span>
+                    <span class="ledger-value" data-testid="mint-reveal-weight" [class.text-danger]="verdict.tooHeavy">{{ count(verdict.revealWeight) }} of {{ count(verdict.limit) }} weight units</span>
+                    <div class="weight-bar ledger-wide" role="meter" aria-label="Reveal weight against the relay limit"
+                         data-testid="mint-reveal-weight-bar"
+                         [attr.aria-valuenow]="verdict.revealWeight" aria-valuemin="0" [attr.aria-valuemax]="verdict.limit">
+                      <div class="weight-bar-fill" [class.weight-bar-fill-over]="verdict.tooHeavy"
+                           [style.width.%]="weightShare(verdict)"></div>
+                    </div>
+                  }
+
+                  @if (effectiveFundingUtxo(); as sel) {
+                    <span class="ledger-label" data-testid="mint-paid-from-label">Paid from</span>
+                    <span class="ledger-value" data-testid="mint-paid-from">
+                      <span class="font-monospace text-nowrap" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ sel.txid | shortId }}:{{ sel.vout }}</span>
+                      <button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
+                    </span>
+                  }
+                </div>
               }
 
-              <!-- How much of the relay limit the reveal uses
-                   (MAX_STANDARD_TX_WEIGHT), from the SDK's verdict. Plain
-                   unless the SDK refuses the reveal as too heavy; then the
-                   reason stands above the button too. -->
-              @if (revealVerdict(); as verdict) {
-                <div class="ledger" data-testid="mint-reveal-weight">
-                  <span class="ledger-label">Relay limit</span>
-                  <span class="ledger-value" [class.text-danger]="verdict.tooHeavy">{{ count(verdict.revealWeight) }} of {{ count(verdict.limit) }} weight units</span>
-                  <div class="weight-bar ledger-wide" role="meter" aria-label="Reveal weight against the relay limit"
-                       [attr.aria-valuenow]="verdict.revealWeight" aria-valuemin="0" [attr.aria-valuemax]="verdict.limit">
-                    <div class="weight-bar-fill" [class.weight-bar-fill-over]="verdict.tooHeavy"
-                         [style.width.%]="weightShare(verdict)"></div>
-                  </div>
-                </div>
+              @if (effectiveFundingUtxo()) {
+                @if (pickHonoured()) {
+                  <p class="form-small form-muted" data-testid="mint-picked-note">You picked this coin.</p>
+                } @else if (!fundingAssetNotice()) {
+                  <!-- Nothing to say about the coin when the notice below names
+                       what it carries: a second sentence about the same coin
+                       is a second notice. -->
+                  <p class="form-small form-muted">The recommended coin. It carries no inscription, rune, cat or rare sat.</p>
+                }
               }
             </div>
           </details>
@@ -376,7 +380,7 @@
                      (change)="pickUtxo(row.utxo)" />
               <span class="coin-card-body">
                 <span class="coin-card-head">
-                  <span>{{ count(row.utxo.value) }} sat</span>
+                  <span [attr.data-testid]="'mint-row-value-' + idx">{{ count(row.utxo.value) }} sat</span>
                   @if (isRecommended(row)) {
                     <span class="form-small form-muted" data-testid="mint-row-recommended">Recommended</span>
                   } @else if (bestFitUnpicked()?.txid === row.utxo.txid && bestFitUnpicked()?.vout === row.utxo.vout) {

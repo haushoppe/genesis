@@ -37,12 +37,14 @@ const LEFT_CLEAN = [
   'mint-checkout-title', 'wallet-connected', 'mint-fee-label', 'mint-fee-bar', 'mint-fee-field',
   'mint-found-funds', 'mint-cost-note', 'mint-advanced-summary', 'mint-btn', 'mint-cancel',
 ];
-const LEFT_DETAILS = [...LEFT_CLEAN, 'mint-paid-from', 'mint-ledger', 'mint-reveal-weight'];
+const LEFT_DETAILS = [...LEFT_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-reveal-weight-bar'];
 const LEFT_PICKER = [...LEFT_DETAILS, 'mint-expert-details', 'mint-expert-row-*'];
 
 /** The pieces that end on its right edge: fields, the cost figure, the ledger, the cards, the button. */
 const RIGHT_CLEAN = ['mint-fee-bar', 'mint-fee-field', 'mint-cost-value', 'mint-btn'];
-const RIGHT_DETAILS = [...RIGHT_CLEAN, 'mint-ledger', 'mint-reveal-weight'];
+// "Paid from" is the ledger's last row: the outpoint and "Change" end on the
+// right edge, on the numbers' edge (HQ FORM-CONCEPT.md, "One left edge").
+const RIGHT_DETAILS = [...RIGHT_CLEAN, 'mint-ledger', 'mint-reveal-weight', 'mint-reveal-weight-bar', 'mint-paid-from', 'mint-change-coin'];
 const RIGHT_PICKER = [...RIGHT_DETAILS, 'mint-expert-details', 'mint-expert-row-*'];
 
 /** The fee bar comes from the backend's fee estimate, so it is checked where it renders, not required. */
@@ -90,12 +92,14 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   expect(await connectDialogViolations(dialog)).toEqual([]);
   // The check itself can fail: one row button 4 px narrower is named. Narrower,
   // because a wider one widens the shared button column and every button with
-  // it, which is the layout doing its job.
+  // it, which is the layout doing its job; its least width goes too, or the
+  // stylesheet's minimum holds it at full size.
   await dialog.locator('.connect-action').first().evaluate((el: HTMLElement) => {
+    el.style.minWidth = '0';
     el.style.maxWidth = `${el.getBoundingClientRect().width - 4}px`;
   });
   expect(await connectDialogViolations(dialog)).toContainEqual(expect.stringContaining('not one width'));
-  await dialog.locator('.connect-action').first().evaluate((el: HTMLElement) => { el.style.maxWidth = ''; });
+  await dialog.locator('.connect-action').first().evaluate((el: HTMLElement) => { el.style.minWidth = ''; el.style.maxWidth = ''; });
   expect(await connectDialogViolations(dialog)).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
@@ -131,14 +135,17 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await expect(page.getByTestId('mint-found-funds-source')).toBeVisible();
   await stateShots(page, page.getByTestId('mint-advanced'), 'form-details-open');
   expect(await formColumnViolations(checkout, {
-    leftEdge: LEFT_DETAILS, rightEdge: RIGHT_DETAILS, required: [...REQUIRED_CLEAN, 'mint-paid-from', 'mint-ledger'],
+    leftEdge: LEFT_DETAILS, rightEdge: RIGHT_DETAILS, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin'],
   })).toEqual([]);
 
   await page.getByTestId('mint-change-coin').click();
   await expect(page.locator('[data-testid^="mint-expert-row-"]').first()).toBeVisible();
+  // The coin's amount lives on its card, grouped like every count in the
+  // checkout (a space every three digits, never a locale comma).
+  await expect(page.getByTestId('mint-row-value-0')).toHaveText(/^\d{1,3}( \d{3})* sat$/);
   await stateShots(page, page.getByTestId('mint-expert-details'), 'picker-open');
   expect(await formColumnViolations(checkout, {
-    leftEdge: LEFT_PICKER, rightEdge: RIGHT_PICKER, required: [...REQUIRED_CLEAN, 'mint-paid-from', 'mint-ledger', 'mint-expert-row-*'],
+    leftEdge: LEFT_PICKER, rightEdge: RIGHT_PICKER, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin', 'mint-expert-row-*'],
   })).toEqual([]);
 
   errorGuard.assertClean();

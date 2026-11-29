@@ -23,7 +23,7 @@ import {
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
 import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
-import { connectDialogViolations, feeStripReading, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
+import { connectDialogViolations, feeStripReading, ledgerSum, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -203,6 +203,9 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await openDetails(page, 'mint-advanced');
   await expect(page.getByTestId('mint-found-funds-source')).toBeVisible();
   await stateShots(page, page.getByTestId('mint-advanced'), 'form-details-open');
+  // The main rows add up to "You pay" (the change comes back and is not part of it).
+  const ledgerTotal = await ledgerSum(page);
+  expect(Object.values(ledgerTotal.parts).reduce((a, b) => a + b, 0), `${JSON.stringify(ledgerTotal.parts)} against You pay ${ledgerTotal.total}`).toBe(ledgerTotal.total);
   // The ledger names its rows with the SDK's labels, word for word, so cubes,
   // cat21.space and ordpool.space call the same row the same thing. The clean
   // coin leaves change above the dust floor, so the change row is the SDK's too.

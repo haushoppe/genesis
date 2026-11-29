@@ -290,6 +290,21 @@
                     <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ sat(selRow.simulation.commitFeeSats) }}</span>
                     <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-commit-fiat">{{ fiat(selRow.simulation.commitFeeSats) }}</span>
                     <span class="ledger-value ledger-vb form-muted" data-testid="mint-found-funds-commit-vsize">{{ count(selRow.simulation.commitVsize) }}&nbsp;vB</span>
+                    <!-- Part of the commit fee, not on top of it: change below
+                         the payment address's dust floor (or not worth its own
+                         output) goes to the miners with the commit. An indented
+                         sub-line under the fee that contains it, so the main
+                         rows still add up to "You pay". -->
+                    @if (selRow.preview; as preview) {
+                      @if (remainder(preview); as rest) {
+                        @if (rest.kind === 'leftover') {
+                          <span class="ledger-label ledger-sub" title="Too small to keep, so the miners take it" data-testid="mint-dust-fold-label">{{ ledgerLabels.leftoverToMiners }}</span>
+                          <span class="ledger-value ledger-sub form-muted" data-testid="mint-found-funds-dust-fold">{{ sat(rest.sats) }}</span>
+                          <span class="ledger-value ledger-fiat ledger-sub form-muted" data-testid="mint-found-funds-dust-fold-fiat">{{ fiat(rest.sats) }}</span>
+                          <span class="ledger-vb"></span>
+                        }
+                      }
+                    }
                     <!-- The reveal's network fee plus the tip to HAUS HOPPE, as
                          one cost of revealing the cube; only the tooltip names
                          the tip, there is no line of its own. -->
@@ -302,22 +317,17 @@
                       <span class="ledger-value" data-testid="mint-found-funds-postage">{{ sat(preview.postageSats) }}</span>
                       <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-postage-fiat">{{ fiat(preview.postageSats) }}</span>
                       <span class="ledger-vb"></span>
-                      <!-- What comes back. When the leftover is below the
-                           payment address's dust floor it goes to the miners
-                           instead (the dust-cliff band), the one number here a
-                           reader can act on: another coin avoids it. An exact
-                           spend has neither row (ledgerRemainder). -->
+                      <!-- What comes back to the payment address. Not part of
+                           "You pay"; when it is below the dust floor it is the
+                           leftover under the commit instead, and an exact spend
+                           has neither (ledgerRemainder). -->
                       @if (remainder(preview); as rest) {
                         @if (rest.kind === 'change') {
                           <span class="ledger-label" title="Comes back to your payment address" data-testid="mint-change-label">{{ ledgerLabels.change }}</span>
                           <span class="ledger-value" data-testid="mint-found-funds-change">{{ sat(rest.sats) }}</span>
                           <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-change-fiat">{{ fiat(rest.sats) }}</span>
-                        } @else {
-                          <span class="ledger-label" title="Too small to keep, so the miners take it" data-testid="mint-dust-fold-label">{{ ledgerLabels.leftoverToMiners }}</span>
-                          <span class="ledger-value" data-testid="mint-found-funds-dust-fold">{{ sat(rest.sats) }}</span>
-                          <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-dust-fold-fiat">{{ fiat(rest.sats) }}</span>
+                          <span class="ledger-vb"></span>
                         }
-                        <span class="ledger-vb"></span>
                       }
                     }
                   }

@@ -199,6 +199,17 @@
   white-space: nowrap;
 }
 
+// A part of the row above it, not a row of its own (the leftover inside the
+// commit fee): indented, smaller and muted, so the main rows add up.
+.ledger-sub {
+  font-size: 0.85em;
+}
+
+.ledger-label.ledger-sub {
+  padding-left: var(--form-gap-sm);
+  color: var(--bs-secondary-color);
+}
+
 // A row across both columns: label on the left edge, value on the right.
 .ledger-row {
   display: flex;

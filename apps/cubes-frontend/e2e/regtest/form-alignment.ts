@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /**
  * The form kit's geometry (HQ FORM-CONCEPT.md, "Spacing, alignment, type"),
@@ -300,4 +300,43 @@ export async function assetLinesOutside(root: Locator): Promise<string[]> {
     }
     return out;
   });
+}
+
+/**
+ * The ledger's main rows add up to the cost line (HQ FORM-CONCEPT.md, "Cost
+ * line"): Commit, Reveal and the new cube's postage, read as rendered, sum to
+ * "You pay". A sub-line (the leftover inside the commit fee) is part of the
+ * row above it and is not added. Returns the parts and the total as numbers.
+ */
+export async function ledgerSum(page: Page): Promise<{ parts: Record<string, number>; total: number }> {
+  const sats = async (testId: string) => Number(((await page.getByTestId(testId).textContent()) ?? '').replace(/\D/g, ''));
+  const parts: Record<string, number> = {};
+  for (const id of ['mint-found-funds-commit-fee', 'mint-found-funds-reveal-fee', 'mint-found-funds-postage']) parts[id] = await sats(id);
+  return { parts, total: await sats('mint-total-cost') };
+}
+
+/**
+ * The leftover is a sub-line of the commit (HQ FORM-CONCEPT.md): it stands
+ * between the Commit and Reveal rows, its label set in from the column's
+ * left edge and smaller than the main rows.
+ */
+export async function leftoverSubLineViolations(page: Page): Promise<string[]> {
+  const box = async (id: string) => page.getByTestId(id).boundingBox();
+  const commit = page.getByTestId('mint-ledger').locator('.ledger-label').first();
+  const commitBox = await commit.boundingBox();
+  const leftover = await box('mint-dust-fold-label');
+  const reveal = await page.getByTestId('mint-ledger').locator('.ledger-label').nth(2).boundingBox();
+  const out: string[] = [];
+  if (!commitBox || !leftover || !reveal) return ['the commit, leftover or reveal label is missing'];
+  if (!(leftover.y > commitBox.y && leftover.y < reveal.y)) out.push('the leftover does not stand between Commit and Reveal');
+  const textLeft = async (loc: Locator) => loc.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return Math.min(...[...r.getClientRects()].filter((x) => x.width > 0).map((x) => x.left));
+  });
+  const inset = (await textLeft(page.getByTestId('mint-dust-fold-label'))) - (await textLeft(commit));
+  if (inset < 4) out.push(`the leftover label is set in ${inset.toFixed(1)} px, under 4`);
+  const size = async (loc: Locator) => loc.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  if (!((await size(page.getByTestId('mint-found-funds-dust-fold'))) < (await size(page.getByTestId('mint-found-funds-commit-fee'))))) out.push('the leftover amount is not smaller than the commit fee');
+  return out;
 }

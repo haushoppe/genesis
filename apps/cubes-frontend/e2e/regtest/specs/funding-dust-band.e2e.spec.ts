@@ -42,6 +42,7 @@ import {
   RENDERABLE_SIDE_IDS,
   stateShots,
 } from '../regtest-helpers';
+import { ledgerSum, leftoverSubLineViolations } from '../form-alignment';
 
 /**
  * The THIRD funding state: a coin that can fund AND over-pays.
@@ -189,6 +190,13 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
     .first().locator('input[type="radio"]').check();
   await expect(page.getByTestId('mint-dust-fold-label')).toHaveText(LEDGER_LABELS.leftoverToMiners);
   await expect(page.getByTestId('mint-found-funds-dust-fold')).toHaveText(formatSatAmount(folded));
+  // The leftover is inside the commit fee, so it is a sub-line under Commit,
+  // and the main rows (Commit, Reveal, the new cube) add up to "You pay"
+  // without it.
+  await openDetails(page, 'mint-advanced');
+  expect(await leftoverSubLineViolations(page)).toEqual([]);
+  const { parts, total } = await ledgerSum(page);
+  expect(Object.values(parts).reduce((a, b) => a + b, 0), `${JSON.stringify(parts)} against You pay ${total}`).toBe(total);
 
   errorGuard.assertClean();
   await context.close();

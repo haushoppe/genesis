@@ -242,15 +242,17 @@ export async function feeStripReading(bar: Locator): Promise<FeeStripReading> {
 
 /**
  * An identifier on a coin card stays in one piece (HQ FORM-CONCEPT.md,
- * "Numbers never break"): a shortened id ("ab12cd34…ef56ab78i0"), a rune name
- * ("UNCOMMON•GOODS") and a cat or inscription number ("#4242"). The card may
- * break the line before one, on the ordinary space after "Inscription", "Cat"
- * or "Rune", never inside it. Each such token under `root` is measured with a
- * Range, and one whose glyphs sit on more than one line is named.
+ * "Numbers never break"): a shortened id ("ab12cd34…ef56ab78i0") and a cat or
+ * inscription number ("#4242"). The card may break the line before one, on
+ * the ordinary space after "Inscription" or "Cat", never inside it. A rune
+ * name is left out: it has no break opportunity of its own and breaks where
+ * it alone is wider than the line (assetLinesOutside keeps it in its box).
+ * Each token under `root` is measured with a Range, and one whose glyphs sit
+ * on more than one line is named.
  */
 export async function identifierBreaks(root: Locator): Promise<string[]> {
   return root.evaluate((el) => {
-    const tokens = /[0-9a-f]{4,}\u2026[0-9a-fi]{4,}|[A-Z]+(?:\u2022[A-Z]+)+|#\d+/g;
+    const tokens = /[0-9a-f]{4,}\u2026[0-9a-fi]{4,}|#\d+/g;
     const out: string[] = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -261,6 +263,39 @@ export async function identifierBreaks(root: Locator): Promise<string[]> {
         range.setEnd(node, start + match[0].length);
         const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top);
         if (tops.length > 0 && Math.max(...tops) - Math.min(...tops) > 2) out.push(`"${match[0]}" breaks across lines`);
+      }
+    }
+    return out;
+  });
+}
+
+/**
+ * Every glyph of an asset line stays inside its coin card or notice (HQ
+ * FORM-CONCEPT.md, asset lines break anywhere): each text node under a card's
+ * content line or a notice list item, read with a Range, ends within the
+ * content box of its `.coin-card` or `.form-notice`. A box that clips or a
+ * page that scrolls would hide the same overflow from a box-based check.
+ */
+export async function assetLinesOutside(root: Locator): Promise<string[]> {
+  return root.evaluate((el) => {
+    const out: string[] = [];
+    const range = document.createRange();
+    for (const line of el.querySelectorAll('.coin-card [data-role="content"], .form-notice-list > li')) {
+      const box = line.closest('.coin-card, .form-notice');
+      if (!box) continue;
+      const r = box.getBoundingClientRect();
+      const cs = getComputedStyle(box);
+      const left = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+      const right = r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        range.selectNodeContents(node);
+        for (const rect of [...range.getClientRects()].filter((x) => x.width > 0)) {
+          if (rect.right > right + 0.5 || rect.left < left - 0.5) {
+            out.push(`"${(node.textContent ?? '').trim().slice(0, 40)}" runs ${(rect.right - right).toFixed(1)} px past its ${box.classList.contains('coin-card') ? 'coin card' : 'notice'}`);
+            break;
+          }
+        }
       }
     }
     return out;

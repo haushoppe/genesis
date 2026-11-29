@@ -24,12 +24,13 @@ import {
   stateShots,
   STATE_SHOTS,
 } from '../regtest-helpers';
-import { identifierBreaks, numberBreaks } from '../form-alignment';
+import { assetLinesOutside, identifierBreaks, numberBreaks } from '../form-alignment';
 import {
   getOrdInscription,
   getStockOrdOutput,
   makeWatchOnlyTestAccount,
   seedDirtyCoin,
+  seedRuneCoin,
   type DirtyCoinAsset,
   mineBlocks,
   rpc,
@@ -159,6 +160,7 @@ for (const asset of ASSETS) {
   await coinList.scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `sideways scroll at 320 px with the ${asset} coin listed`).toBe(0);
   expect(await identifierBreaks(coinList), `an identifier broke at 320 px (${asset})`).toEqual([]);
+  expect(await assetLinesOutside(page.getByTestId('mint-checkout')), `an asset line ran out of its box at 320 px (${asset})`).toEqual([]);
   expect(await numberBreaks(coinList), `a number broke from its unit at 320 px (${asset})`).toEqual([]);
   if (asset === 'inscription') {
     // The check itself can fail: an identifier in a column narrower than it,
@@ -328,3 +330,62 @@ for (const asset of ASSETS) {
   await context.close();
   });
 }
+
+/**
+ * A rune name is joined by "•" and has no break opportunity, so a long one is
+ * wider than a coin card at 320 px. The asset line breaks it inside the card
+ * (overflow-wrap: anywhere) rather than letting it run out, in the coin list
+ * and in the warning above it. The name is etched here: 26 letters, 32
+ * characters with the bullets, longer than the 23 a 320 px card holds.
+ */
+test('funding-warning: a long rune name stays inside its card and the warning at 320 px', async () => {
+  const account = makeWatchOnlyTestAccount({ seed: randomBytes(32) });
+  const address = account.addressAt(0);
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let n = Date.now();
+  let suffix = '';
+  while (suffix.length < 7) { suffix = alphabet[n % 26] + suffix; n = Math.floor(n / 26); }
+  const runeName = `LONG\u2022RUNE\u2022NAME\u2022ON\u2022A\u2022CARD\u2022${suffix}`;
+  const rune = await seedRuneCoin({ address, runeName, valueSats: DIRTY_SATS });
+  expect(rune.runeName).toBe(runeName);
+  await waitForElectrsSync(mineBlocks(1));
+
+  const context = await browser.newContext();
+  const errorGuard = installContextErrorGuard(context);
+  const page: Page = await context.newPage();
+  await page.goto(CUBES_URL, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-testid="page-title"]')).toBeVisible();
+  await connectWatchOnly(page, account.accountExtendedPublicKey);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-testid="page-title"]')).toBeVisible();
+  await openDetails(page, 'configurator-advanced');
+  await fillCubeSides(page, CUBE_SIDE_IDS);
+  await openMintCheckout(page);
+
+  const coinList = page.getByTestId('mint-expert-details');
+  await expect(coinList).toContainText(runeName);
+  await expect(page.getByTestId('mint-expert-required')).toContainText(runeName);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await coinList.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 'sideways scroll at 320 px with a long rune name').toBe(0);
+  expect(await assetLinesOutside(page.getByTestId('mint-checkout')), 'a long rune name ran out of its box at 320 px').toEqual([]);
+  // The probe is only evidence if the name did have to break.
+  const nameLines = await coinList.evaluate((el, name) => {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = (node.textContent ?? '').indexOf(name);
+      if (at < 0) continue;
+      range.setStart(node, at);
+      range.setEnd(node, at + name.length);
+      return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+    }
+    return 0;
+  }, runeName);
+  expect(nameLines, 'the long rune name did not need to break at 320 px').toBeGreaterThan(1);
+  fs.mkdirSync(STATE_SHOTS, { recursive: true });
+  await page.screenshot({ path: path.resolve(STATE_SHOTS, 'coin-list-long-rune-320.png') });
+
+  errorGuard.assertClean();
+  await context.close();
+});

@@ -348,6 +348,14 @@
   list-style: none;
 }
 
+// An asset line on a coin card or in the notice breaks inside a word only
+// where the word alone is wider than the line: a rune name joined by "•" has
+// no break opportunity and would otherwise run out of a 320 px card.
+.coin-card [data-role="content"],
+.form-notice-list > li {
+  overflow-wrap: anywhere;
+}
+
 // The connect dialog (HQ FORM-CONCEPT.md, "The connect dialog"): one row per
 // wallet, logo, name, button. The list is one grid, so the button column is
 // as wide as its widest label and every row button takes that width; a row

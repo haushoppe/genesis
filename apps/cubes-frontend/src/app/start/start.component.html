@@ -305,17 +305,20 @@
                       <!-- What comes back. When the leftover is below the
                            payment address's dust floor it goes to the miners
                            instead (the dust-cliff band), the one number here a
-                           reader can act on: another coin avoids it. -->
-                      @if (preview.changeSats !== null) {
-                        <span class="ledger-label" title="Comes back to your payment address" data-testid="mint-change-label">{{ ledgerLabels.change }}</span>
-                        <span class="ledger-value" data-testid="mint-found-funds-change">{{ sat(preview.changeSats) }}</span>
-                        <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-change-fiat">{{ fiat(preview.changeSats) }}</span>
-                      } @else {
-                        <span class="ledger-label" title="Too small to keep, so the miners take it" data-testid="mint-dust-fold-label">{{ ledgerLabels.leftoverToMiners }}</span>
-                        <span class="ledger-value" data-testid="mint-found-funds-dust-fold">{{ sat(preview.absorbedSubDustSats) }}</span>
-                        <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-dust-fold-fiat">{{ fiat(preview.absorbedSubDustSats) }}</span>
+                           reader can act on: another coin avoids it. An exact
+                           spend has neither row (ledgerRemainder). -->
+                      @if (remainder(preview); as rest) {
+                        @if (rest.kind === 'change') {
+                          <span class="ledger-label" title="Comes back to your payment address" data-testid="mint-change-label">{{ ledgerLabels.change }}</span>
+                          <span class="ledger-value" data-testid="mint-found-funds-change">{{ sat(rest.sats) }}</span>
+                          <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-change-fiat">{{ fiat(rest.sats) }}</span>
+                        } @else {
+                          <span class="ledger-label" title="Too small to keep, so the miners take it" data-testid="mint-dust-fold-label">{{ ledgerLabels.leftoverToMiners }}</span>
+                          <span class="ledger-value" data-testid="mint-found-funds-dust-fold">{{ sat(rest.sats) }}</span>
+                          <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-dust-fold-fiat">{{ fiat(rest.sats) }}</span>
+                        }
+                        <span class="ledger-vb"></span>
                       }
-                      <span class="ledger-vb"></span>
                     }
                   }
 

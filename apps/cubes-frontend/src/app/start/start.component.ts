@@ -68,6 +68,7 @@ import { allSidesFilled, pickSides, SIDE_KEYS, SideValues, suggestionMayReplace 
 import { CoinCard } from './coin-card';
 import { FundingDroppedSelection } from './funding-dropped-selection';
 import { FundingExpertRequired } from './funding-expert-required';
+import { ledgerRemainder } from './ledger-remainder';
 import { MintError } from './mint-error';
 import { RuneEtchingService } from './rune-etching.service';
 import { allSidesRender, blackFaces } from './side-image-check';
@@ -908,6 +909,8 @@ export class StartComponent {
   /** The Details ledger's row labels, the SDK's, so every family form names a row the same way. */
   protected readonly ledgerLabels = LEDGER_LABELS;
   protected readonly newCubeLabel = LEDGER_LABELS.newAsset('cube');
+  /** Which remainder row Details shows for a preview: change, leftover, or none. */
+  protected readonly remainder = ledgerRemainder;
 
   /**
    * The size of commit plus reveal for the coin this mint spends, in vB, as

@@ -32,7 +32,17 @@ $theme-colors: (
   "dark": $black
 );
 
+// No rounded corners anywhere (HQ FAMILY_UX.md): the mixins are off, and the
+// radius variables, which Bootstrap also writes into --bs-border-radius* for
+// utilities such as .rounded and for components that read the variable
+// directly, are 0. The radio dot keeps Bootstrap's own 50%.
 $enable-rounded: false;
+$border-radius: 0;
+$border-radius-sm: 0;
+$border-radius-lg: 0;
+$border-radius-xl: 0;
+$border-radius-xxl: 0;
+$border-radius-pill: 0;
 $enable-negative-margins: true;
 
 $my-h1-font-size-base: 1.5rem;

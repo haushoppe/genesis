@@ -1,4 +1,4 @@
-// RFC 4180 CSV parser — used for the Magic Eden archive index where a
+// RFC 4180 CSV parser: used for the Magic Eden archive index where a
 // handful of collection names contain commas or quotes that must be
 // quoted in the CSV. Per-collection inscription files don't need this
 // (their fields are comma-safe by construction) so they use plain split.

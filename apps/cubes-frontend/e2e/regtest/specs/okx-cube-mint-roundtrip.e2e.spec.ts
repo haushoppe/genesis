@@ -53,7 +53,7 @@ import {
 import { recommendedFeesFixture } from 'ordpool-sdk';
 
 /**
- * Full user-flow proof for OKX — cubes.haushoppe.art end-to-end on
+ * Full user-flow proof for OKX: cubes.haushoppe.art end-to-end on
  * regtest. Single-address wallet (BIP-86 P2TR default); same SDK
  * shim path as Unisat/Wizz (connector rewrite + wallet-side-address
  * signer shim); same cubes self-send gate skip.
@@ -125,7 +125,7 @@ test.beforeAll(async () => {
   onboardPage = await extensionOnboardingPage(context, extensionId);
   await onboardOkx(onboardPage, extensionId);
   await shot(onboardPage, '00-onboarded');
-  // Do NOT close onboardPage — the OKX suite reuses it for the
+  // Do NOT close onboardPage: the OKX suite reuses it for the
   // wallet-approval popup Page reference (SDK spec pattern).
 });
 

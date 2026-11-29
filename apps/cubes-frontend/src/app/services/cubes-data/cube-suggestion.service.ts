@@ -10,7 +10,7 @@ import { CubeSuggestion } from './types';
 const TOKEN_GOAL = 6;
 const TOP_COLLECTION_POOL = 250;
 
-// SVG is excluded — too much trouble, too many black cubes (see the original
+// SVG is excluded: too much trouble, too many black cubes (see the original
 // genesis CubeSuggestionService).
 const IMAGE_CONTENT_TYPES = new Set([
   'image/apng',
@@ -45,7 +45,7 @@ export class CubeSuggestionService {
   private async pick(onlyCollectionSymbol?: string): Promise<CubeSuggestion> {
     const cubes = await firstValueFrom(this.cubesData.getAllCubes());
 
-    // Inscription IDs already in use as a cube side — never re-suggest these.
+    // Inscription IDs already in use as a cube side: never re-suggest these.
     const claimed = new Set<string>();
     for (const cube of cubes) {
       for (const attr of cube.meta.attributes) {

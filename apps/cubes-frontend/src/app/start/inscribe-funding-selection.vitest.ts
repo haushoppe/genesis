@@ -35,12 +35,12 @@ const unusedTransport: InscribeBroadcastTransport = {
  * `preferredTarget = target + changeDustFloor(paymentAddress)` (fd69ee5, was a
  * hardcoded 546 that over-shot the segwit/taproot dust floor and could exclude a
  * valid headroom coin). This pins that the orchestrator's mixed-pool auto-pick
- * takes the HEADROOM coin, not the dust-cliff coin — the inscribe-path
+ * takes the HEADROOM coin, not the dust-cliff coin: the inscribe-path
  * equivalent of the SDK's mint mixed-pool proof.
  */
 describe('inscribe funding selection: mixed pool auto-picks the headroom coin', () => {
   const dummy = getDummyKeypair(toScureNetwork(Network.Regtest));
-  // Segwit payment address (dust floor 294 < the old hardcoded 546) — the exact
+  // Segwit payment address (dust floor 294 < the old hardcoded 546): the exact
   // case where the pre-fix +546 could wrongly exclude a valid headroom coin.
   const wallet = {
     type: KnownOrdinalWalletType.xpub,

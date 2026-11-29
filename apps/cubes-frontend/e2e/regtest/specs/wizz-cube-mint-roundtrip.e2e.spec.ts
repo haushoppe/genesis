@@ -51,12 +51,12 @@ import {
 import { recommendedFeesFixture } from 'ordpool-sdk';
 
 /**
- * Full user-flow proof for Wizz — cubes.haushoppe.art end-to-end on
+ * Full user-flow proof for Wizz: cubes.haushoppe.art end-to-end on
  * regtest. Wizz is a Unisat fork, so the SDK path is identical to
  * Unisat (connector-shim rewrites mainnet → bcrt on connect;
  * wallet-side-address shim translates back to mainnet for
  * toSignInputs on sign). Cubes self-send gate skip from f8d80e4
- * also applies — Wizz is single-address like Unisat.
+ * also applies: Wizz is single-address like Unisat.
  *
  * Wizz-specific deltas:
  *   - Onboarding is text-anchored (Wizz strips testids from its
@@ -69,7 +69,7 @@ import { recommendedFeesFixture } from 'ordpool-sdk';
  *   - Approval popup is URL-anchored at `notification.html#/approval`
  *     (Unisat-fork).
  *   - Sign button rendered with a spinner overlay + custom braille
- *     chars in textContent — click INSIDE page.evaluate to
+ *     chars in textContent: click INSIDE page.evaluate to
  *     atomically match + click.
  */
 

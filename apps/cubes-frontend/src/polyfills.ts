@@ -8,7 +8,7 @@ import '@angular/localize/init';
 // ordpool-sdk's Xverse connector pulls in `sats-connect`, which
 // references `Buffer` + `global` as if it were running in Node.
 // Vanilla @angular-devkit/build-angular does not polyfill Node
-// built-ins — without these two lines the whole app crashes at
+// built-ins: without these two lines the whole app crashes at
 // module-init time with "ReferenceError: global is not defined"
 // (buffer alias + Buffer ProvidePlugin are supplied via webpack.config.js).
  

@@ -9,7 +9,7 @@
 //
 // URLs derive from the page's own hostname so one build works on localhost and
 // via a LAN IP through the nginx dev-proxy. /api is same-origin, proxied to the
-// ordpool-backend on :8999 (which proxies to electrs) — NOT :3000 directly,
+// ordpool-backend on :8999 (which proxies to electrs): NOT :3000 directly,
 // because that host port is shadowed. See proxy.conf.central.json.
 const host = typeof location !== 'undefined' ? location.hostname : 'localhost';
 

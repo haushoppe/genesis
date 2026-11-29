@@ -112,7 +112,7 @@ describe('fundingAssetRows', () => {
     expect(rows).toEqual([
       {
         kind: 'rare-sat',
-        label: 'Rare sat · uncommon · sat 1971987 · block 5',
+        label: 'Rare sat, uncommon, sat 1971987, block 5',
         href: 'https://cat21.space/sat/1971987',
       },
     ]);
@@ -221,7 +221,7 @@ describe('a rare sat reads the same in the picker and in the notice', () => {
     const rareSat = { sat: '1971987', block: 5, rarity: 'uncommon' };
     const picker = fundingAssetRows(withAssets({ rareSat } as never));
     const notice = assetDetailRows({ inscriptionIds: [], runeNames: [], catIds: [], rareSat });
-    expect(picker.map((r) => r.label)).toEqual(['Rare sat · uncommon · sat 1971987 · block 5']);
+    expect(picker.map((r) => r.label)).toEqual(['Rare sat, uncommon, sat 1971987, block 5']);
     expect(notice.map((r) => r.label)).toEqual(picker.map((r) => r.label));
   });
 });

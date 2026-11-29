@@ -48,7 +48,7 @@ import type { CoinCardView, UtxoScanBucket } from 'ordpool-sdk';
         @if (view().statusNotes.length > 0 || canScan()) {
           <span class="coin-card-meta" [attr.data-testid]="'mint-row-status-' + index()">
             @for (note of view().statusNotes; track note; let last = $last) {
-              <span data-role="note">{{ note }}</span>@if (!last) {<span> · </span>}
+              <span data-role="note">{{ note }}</span>@if (!last) {<span>, </span>}
             }
             @if (canScan()) {
               <!-- The one action a card has besides its radio: ask the scan

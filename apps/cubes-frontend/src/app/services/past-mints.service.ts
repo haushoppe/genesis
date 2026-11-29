@@ -81,7 +81,7 @@ function revealTxidFromInscriptionId(inscriptionId: string): string {
  * - `pastMints`: volatile per-browser buffer of just-minted cubes,
  *   persisted to localStorage under `cube_past`. Populated by
  *   `record(...)` after a successful mint.
- * - `myCubes`: derived signal — index cubes owned by the connected
+ * - `myCubes`: derived signal: index cubes owned by the connected
  *   wallet, unioned with local entries not yet resolved in the index.
  *   Local entries self-purge as soon as the index has a non-null
  *   firstOwner for them, keeping localStorage small.
@@ -96,7 +96,7 @@ export class PastMintsService {
   private readonly wallet = toSignal(this.walletService.connectedWallet$, { initialValue: null });
 
   // Wrap emissions so the template can distinguish "index still
-  // loading" from "index loaded, wallet owns zero cubes" — critical
+  // loading" from "index loaded, wallet owns zero cubes": critical
   // for the empty-state message that would otherwise mislead a user
   // whose mints are already in cubes.json.
   //
@@ -105,7 +105,7 @@ export class PastMintsService {
   // fetch. Only once the retries exhaust does `catchError` fall back to an
   // empty index (UI then reads "loaded, empty"). Without the retry, the first
   // error completes this subscription and caches an empty owned-cubes index
-  // for the whole session — a user's index-owned cubes stay hidden until a
+  // for the whole session: a user's index-owned cubes stay hidden until a
   // full page reload.
   private readonly allCubesSource = toSignal(
     this.cubesData.getAllCubes().pipe(
@@ -119,7 +119,7 @@ export class PastMintsService {
   readonly indexReady = computed(() => this.allCubesSource().loaded);
 
   /** Reveal-txids in the index WITH a resolved firstOwner. Local
-   *  entries only self-purge once their reveal shows up here — if
+   *  entries only self-purge once their reveal shows up here: if
    *  the index has the cube but firstOwner is still null (esplora
    *  backfill pending), we keep the local entry visible so the cube
    *  never disappears mid-flight. */

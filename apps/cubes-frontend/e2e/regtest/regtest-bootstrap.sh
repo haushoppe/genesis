@@ -59,7 +59,7 @@ WALLET="$(cd "$HERE/../.." && node -p "require('ordpool-sdk/e2e/stack').regtestW
 # --- bring containers up if not already running ---
 # The cube specs verify inscriptions against ord-stock and run the
 # funding-safety scan against ord-stock + cat21-ord, so bring both ord
-# instances up alongside bitcoind + electrs — the same set the CI workflow
+# instances up alongside bitcoind + electrs: the same set the CI workflow
 # starts. (In CI the workflow already started them, so this branch is skipped.)
 if ! docker ps --format '{{.Names}}' | grep -qx "$REGTEST_BITCOIND_CONTAINER"; then
   $COMPOSE up -d bitcoind electrs ord-stock ord ordpool-backend >&2
@@ -108,7 +108,7 @@ if [ "$($RPC getblockcount 2>/dev/null || echo 0)" -gt 0 ] && [ "${E2E_REUSE_CHA
 fi
 
 # --- bitcoind wallet for mining + funding sends ---
-# A descriptor wallet (the only kind Bitcoin Core 29+ can create — the
+# A descriptor wallet (the only kind Bitcoin Core 29+ can create: the
 # legacy/BDB backend was removed). It owns the mined coinbases the SDK
 # specs spend from; it does NOT hold the funder signing key below.
 $RPC -named createwallet wallet_name="$WALLET" load_on_startup=true >/dev/null 2>&1 || \

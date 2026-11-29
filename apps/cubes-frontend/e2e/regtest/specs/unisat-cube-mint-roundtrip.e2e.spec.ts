@@ -55,7 +55,7 @@ import {
 import { recommendedFeesFixture } from 'ordpool-sdk';
 
 /**
- * Full user-flow proof for Unisat — cubes.haushoppe.art end-to-end on
+ * Full user-flow proof for Unisat: cubes.haushoppe.art end-to-end on
  * regtest. Same SDK regtest shim as Leather (ordpool-sdk 586bde5)
  * takes care of the mainnet→bcrt address rewrite; the interesting
  * deltas vs Leather's spec are all Unisat-specific:
@@ -72,7 +72,7 @@ import { recommendedFeesFixture } from 'ordpool-sdk';
  *     doesn't render Connect as a <button>).
  *   - Sign click uses the stable `sign-psbt-button` testid.
  *   - Signer-side: Unisat's signPsbt takes NO network arg (the wallet
- *     always signs with its UI-selected network — default mainnet).
+ *     always signs with its UI-selected network: default mainnet).
  *     Combined with the connector's address shim, the round-trip works
  *     without a signer-network override.
  *
@@ -300,7 +300,7 @@ test('mint a cube via Unisat: fill form → sign in wallet → broadcast → ord
 
   // --- PROOF: the cube renders from the MEMPOOL, before any block is mined ---
   // The real ordpool-backend decodes the inscription from the still-
-  // unconfirmed reveal tx's witness — the whole anti-waiting feature. Its bytes
+  // unconfirmed reveal tx's witness: the whole anti-waiting feature. Its bytes
   // must equal exactly what we minted, and the success panel must reflect it.
   // It reads the parent tx's witness over bitcoind RPC, mempool first, so it
   // answers for an UNCONFIRMED tx once bitcoind holds it.

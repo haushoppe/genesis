@@ -52,7 +52,7 @@ import { recommendedFeesFixture, shortenIdentifier } from 'ordpool-sdk';
 const EXT_PATH = path.resolve(__dirname, '../extensions/leather');
 const RESULTS_DIR = path.resolve(__dirname, '../../../test-results-regtest');
 
-/** Same 0.002 BTC budget as the other cubes specs — covers commit +
+/** Same 0.002 BTC budget as the other cubes specs: covers commit +
  *  reveal fees + postage + tip at 5 sat/vB. */
 const FUND_AMOUNT_BTC = 0.002;
 

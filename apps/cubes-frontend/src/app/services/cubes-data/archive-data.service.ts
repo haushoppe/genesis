@@ -20,7 +20,7 @@ export interface ArchiveInscription {
 
 /**
  * Reads the frozen Magic Eden ordinals archive directly from GitHub Pages.
- * Cached for the rest of the session — the archive is immutable.
+ * Cached for the rest of the session: the archive is immutable.
  */
 @Injectable({ providedIn: 'root' })
 export class ArchiveDataService {
@@ -62,7 +62,7 @@ export class ArchiveDataService {
 
   private async fetchIndex(): Promise<ArchiveCollection[]> {
     if (!ARCHIVE_BASE) throw new Error('No Magic Eden archive is configured for this chain');
-    // Plain CSV — auto-decompressed in transit by GH Pages.
+    // Plain CSV: auto-decompressed in transit by GH Pages.
     const res = await fetch(`${ARCHIVE_BASE}/index.csv`);
     if (!res.ok) throw new Error(`Archive index fetch failed: HTTP ${res.status}`);
     const rows = parseCsv(await res.text()).slice(1); // skip header
@@ -77,7 +77,7 @@ export class ArchiveDataService {
 
   private async fetchInscriptions(symbol: string): Promise<ArchiveInscription[]> {
     if (!ARCHIVE_BASE) throw new Error('No Magic Eden archive is configured for this chain');
-    // Pre-gzipped — needs explicit DecompressionStream since GH Pages serves
+    // Pre-gzipped: needs explicit DecompressionStream since GH Pages serves
     // .csv.gz as application/gzip, not as content-encoded text.
     const res = await fetch(`${ARCHIVE_BASE}/inscriptions/${encodeURIComponent(symbol)}.csv.gz`);
     if (!res.ok) throw new Error(`Inscriptions fetch for ${symbol} failed: HTTP ${res.status}`);
@@ -89,7 +89,7 @@ export class ArchiveDataService {
     if (!res.body) throw new Error(`Inscriptions fetch for ${symbol} returned an empty body (HTTP ${res.status})`);
     const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
     const text = await new Response(stream).text();
-    // Each line is `id,contentType` — both fields are comma-safe by construction
+    // Each line is `id,contentType`: both fields are comma-safe by construction
     // so a plain split is fine.
     return text
       .trim()

@@ -117,3 +117,33 @@ export async function connectDialogViolations(dialog: Locator): Promise<string[]
     return out;
   }, TOLERANCE_PX);
 }
+
+/**
+ * A number never breaks from its unit or its word (HQ FORM-CONCEPT.md,
+ * "Numbers never break"): "21 000 sat", "5 sat/vB", "block 6", "Fee 954 sat"
+ * stay on one line, and a line breaks only between parts. Each such pair in
+ * the text under `root` is measured with a Range, and a pair whose glyphs sit
+ * on more than one line is named. Text that wraps elsewhere passes.
+ */
+export async function numberBreaks(root: Locator): Promise<string[]> {
+  return root.evaluate((el) => {
+    const pairs = /\d[\d\u00a0 ]*[\u00a0 ](?:sat\/vB|sat|vB|weight[\u00a0 ]units)\b|(?:block|Fee|Cat|Cube|commit|reveal)[\u00a0 ]#?\d[\d\u00a0 ]*\d|(?:block|Fee|Cat|Cube|commit|reveal)[\u00a0 ]#?\d/g;
+    const out: string[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? '';
+      for (const match of text.matchAll(pairs)) {
+        const start = match.index ?? 0;
+        range.setStart(node, start);
+        range.setEnd(node, start + match[0].length);
+        const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top);
+        if (tops.length > 0 && Math.max(...tops) - Math.min(...tops) > 2) {
+          const owner = node.parentElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? node.parentElement?.tagName.toLowerCase();
+          out.push(`"${match[0].replace(/\u00a0/g, '\u2423')}" in ${owner} breaks across lines`);
+        }
+      }
+    }
+    return out;
+  });
+}

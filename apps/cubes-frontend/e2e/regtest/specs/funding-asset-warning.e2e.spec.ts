@@ -183,7 +183,7 @@ for (const asset of ASSETS) {
   if (asset === 'inscription') {
     const meta = page.locator('[data-testid^="mint-row-meta-"]').first();
     await expect(meta).toBeVisible();
-    await expect(meta).toHaveText(/^Fee \d{1,3}( \d{3})* sat(, including \d{1,3}( \d{3})* sat of change too small to send back)? · [0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
+    await expect(meta).toHaveText(/^Fee[ \u00a0]\d{1,3}([ \u00a0]\d{3})*[ \u00a0]sat(, including[ \u00a0]\d{1,3}([ \u00a0]\d{3})*[ \u00a0]sat of change too small to send back)? · [0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
     await expect(meta).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   }
 

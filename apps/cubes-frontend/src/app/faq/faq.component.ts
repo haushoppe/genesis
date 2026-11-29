@@ -21,12 +21,12 @@ export class FaqComponent {
    * `[innerHTML]` in the template. Angular's DomSanitizer runs on
    * `[innerHTML]` by default (whitelist-based HTML sanitisation, no
    * bypass), so any `<script>` or event-handler attribute in these
-   * strings would be stripped at render time — the strings are safe.
+   * strings would be stripped at render time: the strings are safe.
    *
    * Formerly authored in markdown and rendered through
    * `marked` + `bypassSecurityTrustHtml` in a `parseMarkdown` pipe.
    * Dropped that dependency: the whole FAQ used two links, a few bold
-   * phrases, and one long entry with `<h4>` + `<ol>` + `<ul>` — a
+   * phrases, and one long entry with `<h4>` + `<ol>` + `<ul>`: a
    * markdown parser plus an XSS-defense bypass for that surface is
    * over-engineered.
    */

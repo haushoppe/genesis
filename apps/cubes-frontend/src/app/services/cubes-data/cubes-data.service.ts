@@ -14,7 +14,7 @@ import { environment } from '../../../environments/environment';
 const CUBES_URL = environment.cubesIndexBase ? `${environment.cubesIndexBase}/cubes.json` : '';
 const CURSOR_URL = environment.cubesIndexBase ? `${environment.cubesIndexBase}/cursor.json` : '';
 
-/** Shape of records in cubes.json — flat fields, becomes `meta`-nested for the frontend. */
+/** Shape of records in cubes.json: flat fields, becomes `meta`-nested for the frontend. */
 interface ExternalCube {
   inscriptionId: string;
   inscriptionNumber: number;
@@ -23,18 +23,18 @@ interface ExternalCube {
   contentLength?: number;
   attributes: { trait_type: string; value: string }[];
   name: string;
-  /** Optional — pre-schema-bump cached payloads may omit it. */
+  /** Optional: pre-schema-bump cached payloads may omit it. */
   firstOwner?: string | null;
 }
 
-/** Shape of cursor.json — how far the indexer has walked. */
+/** Shape of cursor.json: how far the indexer has walked. */
 export interface IndexCursor {
   lastScannedId: string;
   lastScannedNumber: number;
   lastScannedBlockHeight?: number;
   /**
-   * Unix seconds — the timestamp of the block at
-   * `lastScannedBlockHeight`. Optional — pre-schema-bump cached
+   * Unix seconds: the timestamp of the block at
+   * `lastScannedBlockHeight`. Optional: pre-schema-bump cached
    * responses may omit it.
    */
   lastScannedBlockTimestamp?: number;
@@ -45,7 +45,7 @@ export interface IndexCursor {
 
 /**
  * Direct, frontend-side fetch of the cube index. Replaces the backend
- * `/ordinals/getInscriptions/...` round-trip — same shape out, no server hop.
+ * `/ordinals/getInscriptions/...` round-trip: same shape out, no server hop.
  */
 @Injectable({ providedIn: 'root' })
 export class CubesDataService {

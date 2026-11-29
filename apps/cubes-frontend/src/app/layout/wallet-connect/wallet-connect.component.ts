@@ -23,7 +23,7 @@ import { environment } from '../../../environments/environment';
  * exactly the wallets that can inscribe on this device (platform is a
  * filter, never a badge), each as one row of logo + name + one button,
  * with the button label owned by the SDK so the three sites cannot
- * drift. A row carries no capability detail before connect — the
+ * drift. A row carries no capability detail before connect: the
  * single-action list already excludes anything that can't inscribe, so
  * there is nothing to warn about at login.
  *

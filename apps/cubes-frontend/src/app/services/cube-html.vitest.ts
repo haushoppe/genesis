@@ -121,12 +121,12 @@ describe('getCubeHtml + parseCube round-trip', () => {
 describe('hidden concat-field hardening', () => {
   // These fields have no GUI input today, but stripConcatUnsafe defends
   // against a future template exposing them without remembering to
-  // sanitize. The tests pin the defence — if someone deletes it, the
+  // sanitize. The tests pin the defence: if someone deletes it, the
   // fuzz below catches it before it ships.
   it('strips a raw single quote from rotationSpeedX (would otherwise break parseCube regex)', () => {
     const html = getCubeHtml(buildDetails('', { rotationSpeedX: "5'x" }));
     expect(isCubeWarningHtml(html)).toBe(false);
-    // Value lands in group 3 of parseCube's regex — assert parseCube
+    // Value lands in group 3 of parseCube's regex: assert parseCube
     // extracts a version + six sides (proves the concat is well-formed).
     expect(parseCube(html)?.some((t) => t.trait_type === 'Version' && t.value === 'v3')).toBe(true);
   });

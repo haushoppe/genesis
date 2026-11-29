@@ -34,7 +34,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(),
     provideAnimationsAsync(),
 
-    // The SDK is framework-agnostic — its services are plain classes taking
+    // The SDK is framework-agnostic: its services are plain classes taking
     // config in the constructor. These app-local tokens carry cubes-frontend's
     // concrete config; the useFactory providers below construct the SDK
     // classes as root singletons, so call sites keep injecting the class.
@@ -55,7 +55,7 @@ export const appConfig: ApplicationConfig = {
       ordApiUrl: environment.ordApiUrl,
       cat21OrdApiUrl: environment.cat21OrdApiUrl,
     } },
-    // The SDK's stateful classes are plain (no @Injectable) — registered here
+    // The SDK's stateful classes are plain (no @Injectable): registered here
     // as root singletons, constructed from the tokens above.
     { provide: Cat21Service, useFactory: () => new Cat21Service(inject(cat21Config), inject(bitcoinNetwork)) },
     { provide: UtxoContentScanner, useFactory: () => new UtxoContentScanner(inject(cat21Config)) },

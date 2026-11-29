@@ -44,7 +44,7 @@ import {
 import { recommendedFeesFixture } from 'ordpool-sdk';
 
 /**
- * Full user-flow proof for Alby — cubes.haushoppe.art end-to-end on
+ * Full user-flow proof for Alby: cubes.haushoppe.art end-to-end on
  * regtest, through the REAL signing path: cubes' orchestrator calls the
  * SDK's albySigner, which calls alby.enable() + alby.webbtc.signPsbt()
  * in-page; Alby opens its real ConfirmSignPsbt popup and the state-based
@@ -59,7 +59,7 @@ import { recommendedFeesFixture } from 'ordpool-sdk';
  *   - Single-address wallet (BIP-86 Taproot only via `m/86'/1'/0'/0/0`
  *     with `bitcoinNetwork:'regtest'`). Payment + ordinals slots are
  *     the same address. Cubes' self-send gate skip (from f8d80e4)
- *     applies — cubes doesn't set `ownPaymentAddress`.
+ *     applies: cubes doesn't set `ownPaymentAddress`.
  *   - On regtest Alby shows an error toast (dummy lndhub balance fetch
  *     fails) that transiently occludes popup buttons, and hydrates its
  *     React handlers after first paint. The auto-approver waits both
@@ -69,7 +69,7 @@ import { recommendedFeesFixture } from 'ordpool-sdk';
 const EXT_PATH = path.resolve(__dirname, '../extensions/alby');
 const RESULTS_DIR = path.resolve(__dirname, '../../../test-results-regtest');
 
-/** Pinned per SDK spec — Alby v3.14.2's m/86'/1'/0'/0/0 for the
+/** Pinned per SDK spec: Alby v3.14.2's m/86'/1'/0'/0/0 for the
  *  abandon×11+about seed under `bitcoinNetwork:'regtest'`. Value
  *  verified live in the SDK's alby-mint spec iter 100+. */
 const EXPECTED_REGTEST_TAPROOT = 'bcrt1p8wpt9v4frpf3tkn0srd97pksgsxc5hs52lafxwru9kgeephvs7rqjeprhg';
@@ -146,7 +146,7 @@ test.beforeAll(async () => {
 
   await seedAlbyAccount(seedPage);
   await shot(seedPage, '00-after-seed');
-  // Seeding done — signing goes through the in-page provider + real popup.
+  // Seeding done: signing goes through the in-page provider + real popup.
   await seedPage.close();
 });
 
@@ -211,7 +211,7 @@ test('mint a cube via Alby: fill form → sign in the REAL Alby popup → broadc
   await expect(cubes.locator('[data-testid="wallet-connected"]')).toBeVisible();
 
   const paymentAddr = await readWalletPopoverAddress(cubes, 'wallet-popover-payment-address');
-  // Alby is Taproot-only on regtest — bcrt1p prefix, and specifically
+  // Alby is Taproot-only on regtest: bcrt1p prefix, and specifically
   // the pinned BIP-86 derivation of the test seed.
   expect(paymentAddr).toBe(EXPECTED_REGTEST_TAPROOT);
   console.log(`[alby-mint] payment address: ${paymentAddr}`);

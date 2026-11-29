@@ -60,7 +60,7 @@ case "$WALLET" in
     ASSET_NAME="alby-bitcoin-wallet-v${VERSION}.crx"
     ;;
   cat21wallet)
-    # Cat21 Wallet — our own fork of Leather, staged from a source build via
+    # Cat21 Wallet: our own fork of Leather, staged from a source build via
     # CAT21_WALLET_LOCAL_DIST. No CRX has ever been published for it under any
     # tag, so VERSION here is only a cache label, not something to download.
     VERSION="6.103.0.675"

@@ -29,7 +29,7 @@ export interface FundingAssetRow {
   /**
    * The word that says what kind of asset follows ("Inscription", "Rune"),
    * shown in the body face before `label`. Absent where the label names the
-   * kind itself ("Cat #12", "Rare sat · …").
+   * kind itself ("Cat #12", "Rare sat, …").
    */
   prefix?: string;
   /** What the row shows. */
@@ -60,7 +60,7 @@ function inscriptionRow(id: string): FundingAssetRow {
  * so the number is what identifies it) and the block.
  */
 function rareSatLabel(rareSat: { sat: string; block: number; rarity: string }): string {
-  return `Rare sat · ${rareSat.rarity} · sat ${rareSat.sat} · block ${rareSat.block}`;
+  return `Rare sat, ${rareSat.rarity}, sat ${rareSat.sat}, block ${rareSat.block}`;
 }
 
 /** A cat named by its number, linked to its own page. */

@@ -9,7 +9,7 @@ import { InscriptionExtended } from './cubes-data/types';
 import { PastMintsService } from './past-mints.service';
 
 // Test doubles for the SDK's WalletService and CubesDataService.
-// PastMintsService injects both to derive the myCubes signal — the
+// PastMintsService injects both to derive the myCubes signal: the
 // tests replace them with tiny controllable stubs so no HttpClient
 // or real wallet is required.
 
@@ -62,7 +62,7 @@ function makeCube(over: Partial<InscriptionExtended> & { txid: string; firstOwne
   };
 }
 
-describe('PastMintsService — recording + storage (parity with pre-refactor behaviour)', () => {
+describe('PastMintsService: recording + storage (parity with pre-refactor behaviour)', () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -122,7 +122,7 @@ describe('PastMintsService — recording + storage (parity with pre-refactor beh
   });
 });
 
-describe('PastMintsService — myCubes derivation', () => {
+describe('PastMintsService: myCubes derivation', () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -246,14 +246,14 @@ describe('PastMintsService — myCubes derivation', () => {
     // Record while connected as wallet A.
     wallet.connectedWallet$.next({ ordinalsAddress: 'bc1pwallet-a', paymentAddress: 'bc1qa' });
     svc.record('c1', 'reveal-from-a', []);
-    // Switch to wallet B — the pending mint from A must NOT show up.
+    // Switch to wallet B: the pending mint from A must NOT show up.
     wallet.connectedWallet$.next({ ordinalsAddress: 'bc1pwallet-b', paymentAddress: 'bc1qb' });
     TestBed.tick();
     expect(svc.myCubes()).toEqual([]);
   });
 
   it('indexReady stays false until cubes.json emits (finding #13)', async () => {
-    // Local stub that doesn't emit until we tell it to — the shared
+    // Local stub that doesn't emit until we tell it to: the shared
     // CubesDataServiceStub uses a BehaviorSubject that emits [] on
     // subscribe, which would false-positive this test.
     TestBed.resetTestingModule();

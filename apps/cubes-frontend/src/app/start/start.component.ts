@@ -79,7 +79,7 @@ import { shouldIgnoreListKey } from '../shared/utils/list-key';
 import { bridgeSignedPsbt } from './watch-only-sign-bridge';
 
 /**
- * HAUS HOPPE donation address + amount — the reveal tx's optional
+ * HAUS HOPPE donation address + amount: the reveal tx's optional
  * vout[1] silently tips this on every mint. No user-facing UI. Comes
  * from environment.ts so regtest e2e specs can override to a
  * bcrt1p… address that doesn't dust-reject on the local chain.
@@ -227,7 +227,7 @@ function scanForUtxo(
   },
 })
 export class StartComponent {
-  /** Route param on `/mint/:collectionSymbol` — bound via
+  /** Route param on `/mint/:collectionSymbol`: bound via
    *  `withComponentInputBinding()`. Absent on the plain `/` route,
    *  so default to '' (any collection). */
   readonly collectionSymbol = input<string>('');
@@ -293,7 +293,7 @@ export class StartComponent {
 
   // ---------- Async resources ----------
 
-  /** Cursor over the ordinal-cubes-index — one static JSON blob. */
+  /** Cursor over the ordinal-cubes-index: one static JSON blob. */
   protected readonly cursorResource = rxResourceFixed({
     stream: () => this.cubesData.getCursor(),
   });
@@ -357,7 +357,7 @@ export class StartComponent {
     });
   }
 
-  /** Fresh cube suggestion — reactive on the route param (`/mint/:sym`).
+  /** Fresh cube suggestion: reactive on the route param (`/mint/:sym`).
    *  Reloading via `.reload()` gets a new pick from the same
    *  collection. */
   protected readonly suggestionResource = rxResourceFixed({
@@ -411,7 +411,7 @@ export class StartComponent {
 
   /**
    * Single-address custody caveat. Non-null when the connected wallet hands out
-   * ONE address for both payment and ordinals (UniSat, Wizz, OKX, Alby) —
+   * ONE address for both payment and ordinals (UniSat, Wizz, OKX, Alby):
    * detected by comparing the two addresses actually returned (`usesSingleAddress`,
    * ground truth), never a hardcoded list. The cube then lands on an address a
    * later payment made elsewhere could spend as a fee. Cube-worded via
@@ -427,12 +427,12 @@ export class StartComponent {
   protected readonly scanStates = toSignal(this.scanner.states$, {
     initialValue: new Map<string, UtxoScanState>() as ReadonlyMap<string, UtxoScanState>,
   });
-  /** Live mempool fee tiers — a supporting `Cat21Service` concern, not the orchestrator's.
+  /** Live mempool fee tiers: a supporting `Cat21Service` concern, not the orchestrator's.
    *  The tiers are a convenience (the fee-rate input works without them), so a fees-endpoint
    *  failure degrades to null and the `@if (recommendedFees())` simply skips the preset
    *  buttons. Without the `catchError`, `toSignal` RE-THROWS the source error on read, and
    *  because the checkout template reads this signal, that throw takes down the whole
-   *  checkout's change detection — the cost, breakdown and Mint button stop rendering. This
+   *  checkout's change detection: the cost, breakdown and Mint button stop rendering. This
    *  is a money screen; a nice-to-have must degrade to absence, never to a dead screen. */
   protected readonly recommendedFees = toSignal(
     this.cat21.recommendedFees$.pipe(catchError(() => of(null))),
@@ -913,7 +913,7 @@ export class StartComponent {
     return formatSatsWithUsd(sats, this.btcUsdResource.value() ?? null);
   }
 
-  /** Human-friendly cost line — `"3 000 sat (~$1.85)"` or just `"3 000 sat"`. */
+  /** Human-friendly cost line: `"3 000 sat (~$1.85)"` or just `"3 000 sat"`. */
   protected readonly totalSpendLabel = computed<string>(() => {
     const sats = this.totalSpendSats();
     if (sats == null) return '';
@@ -1051,7 +1051,7 @@ export class StartComponent {
         this.formSentToOrch.set(v);
       });
 
-    // Inscription-number lookup — one shared 1 s debounce that snapshots
+    // Inscription-number lookup: one shared 1 s debounce that snapshots
     // all six id fields and only looks up the ones that changed to a
     // number (`#12345` or bare `12345`, both per the field hint) since the
     // last snapshot. A full `txid+i+index` id normalises to null and is
@@ -1239,7 +1239,7 @@ export class StartComponent {
     const body = this.cubeBody();
 
     // Guard 1: cubeHtml refuses to build past parseCube. Never let the
-    // red Warning fallback land as an on-chain inscription — the user
+    // red Warning fallback land as an on-chain inscription: the user
     // pays for whatever bytes we sign, and a broken red page is
     // permanent. Belt-and-braces on top of the global entity escape.
     if (isCubeWarningHtml(html)) {
@@ -1248,7 +1248,7 @@ export class StartComponent {
     }
 
     // Guard 2: SDK inscribe gate. Cubes is the pilot inscribe consumer
-    // and sets the pattern for every future one — the same gate cat21's
+    // and sets the pattern for every future one: the same gate cat21's
     // orchestrators use, adapted for the inscribe surface. Pins tip
     // address to HAUSHOPPE, enforces mainnet on prod builds, caps the
     // tip so a bugged feeRate can't drain the wallet.
@@ -1261,7 +1261,7 @@ export class StartComponent {
         // Skip the SDK's self-send check when the wallet uses ONE
         // address for both payment + ordinals (Unisat/Wizz/OKX). For
         // those wallets `wallet.paymentAddress === wallet.ordinalsAddress`
-        // is by design, not an accidental self-send — the gate's
+        // is by design, not an accidental self-send: the gate's
         // recipient-equals-ownPaymentAddress check would refuse every
         // legitimate mint. Dual-address wallets keep the guard.
         ownPaymentAddress: wallet.paymentAddress === wallet.ordinalsAddress
@@ -1370,7 +1370,7 @@ export class StartComponent {
    * Map the environment's own tip-address network onto the SDK's
    * `Network` enum. Regtest env → Network.Regtest; mainnet env →
    * Network.Mainnet. The tip address is the single source of truth
-   * for network context — main.ts already asserts mainnet at boot
+   * for network context: main.ts already asserts mainnet at boot
    * for prod builds, so this can never return a wrong value in prod.
    */
   private deriveNetwork(): Network {

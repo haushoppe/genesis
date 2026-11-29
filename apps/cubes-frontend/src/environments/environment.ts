@@ -8,7 +8,7 @@ export const environment = {
   /** Chain this build talks to; drives the SDK's `bitcoinNetwork`. */
   network: 'mainnet' as 'mainnet' | 'regtest',
   /**
-   * SDK's mempoolApiUrl — routes through electrs. Dev + prod hit
+   * SDK's mempoolApiUrl: routes through electrs. Dev + prod hit
    * api.ordpool.space; regtest replaces this file with
    * environment.regtest.ts pointing at the local electrs container.
    */

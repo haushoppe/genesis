@@ -131,7 +131,7 @@ export function getConcatenatedCubeData({
  * `InscribeMintOrchestrator.setContent({body: encoded(html), ...})`.
  * If parseCube can't round-trip the assembled body, returns a
  * human-readable Warning page whose prefix matches
- * `CUBE_HTML_WARNING_SENTINEL` — mint() checks that prefix and
+ * `CUBE_HTML_WARNING_SENTINEL`: mint() checks that prefix and
  * refuses to broadcast, so the fallback stays a preview-only
  * signal.
  */

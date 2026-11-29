@@ -51,7 +51,7 @@ import {
 import { recommendedFeesFixture } from 'ordpool-sdk';
 
 /**
- * Full user-flow proof for the Leather wallet — cubes.haushoppe.art
+ * Full user-flow proof for the Leather wallet: cubes.haushoppe.art
  * end-to-end on regtest. Structurally identical to the cat21-wallet
  * spec (cat21-wallet IS a Leather fork with the same onboard/popup
  * DOM). The one meaningful delta is the regtest-address path:
@@ -61,7 +61,7 @@ import { recommendedFeesFixture } from 'ordpool-sdk';
  *     `network-address-shim` (ordpool-sdk 8c52db7) intercepts on
  *     `Network.Regtest` and re-derives bcrt equivalents from the same
  *     pubkeys before the WalletInfo reaches the app. Consumers see
- *     bcrt addresses directly — this spec is the first real proof
+ *     bcrt addresses directly: this spec is the first real proof
  *     that the shim works end-to-end at the cubes-frontend level.
  *   - Signer-side, Leather's signPsbt takes a `network` arg. The SDK
  *     signer routes it through `toWireNetworkFor(leather, appNetwork)`
@@ -84,7 +84,7 @@ import { recommendedFeesFixture } from 'ordpool-sdk';
 const EXT_PATH = path.resolve(__dirname, '../extensions/leather');
 const RESULTS_DIR = path.resolve(__dirname, '../../../test-results-regtest');
 
-/** Same 0.002 BTC budget as the other cubes specs — covers commit +
+/** Same 0.002 BTC budget as the other cubes specs: covers commit +
  *  reveal fees + postage + tip at 5 sat/vB. */
 const FUND_AMOUNT_BTC = 0.002;
 

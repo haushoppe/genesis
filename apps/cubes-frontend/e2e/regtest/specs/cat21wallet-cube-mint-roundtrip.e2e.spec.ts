@@ -55,7 +55,7 @@ import {
 import { recommendedFeesFixture } from 'ordpool-sdk';
 
 /**
- * Full user-flow proof for the CAT-21 wallet — cubes.haushoppe.art
+ * Full user-flow proof for the CAT-21 wallet: cubes.haushoppe.art
  * end-to-end on regtest. Same shape as the Xverse spec, ported for
  * cat21-wallet's Leather-derived onboard + sign flow. Every
  * wallet-specific trick lifted verbatim from cat21-indexer's proven
@@ -64,13 +64,13 @@ import { recommendedFeesFixture } from 'ordpool-sdk';
  *   - Onboard from BIP-39 mnemonic (no cloned seed user-data-dir like
  *     Xverse): sign-in-link → 12 word inputs → password → dashboard.
  *   - CAT-21 wallet's SDK connector maps `Network.Regtest → 'regtest'`
- *     (the standard Bitcoin term — cat21-wallet also accepts Leather's
+ *     (the standard Bitcoin term: cat21-wallet also accepts Leather's
  *     legacy `'devnet'` alias for back-compat, but the SDK sends
  *     `'regtest'` per `toLeatherNetworkString` in `src/network.ts`),
  *     so `getAddresses` returns `bcrt1q…` / `bcrt1p…` directly. No
  *     regtest-derivation shim needed on the cubes side (Leather /
  *     other wallets are blocked on this until their connectors
- *     grow the same mapping — see WALLET-COMPATIBILITY.md).
+ *     grow the same mapping: see WALLET-COMPATIBILITY.md).
  *   - Approval popups go through the SDK's `approveCat21WalletConnectPopup`
  *     and `approveCat21WalletSignPopup`. cat21-wallet closes each popup
  *     itself once it accepts the click (the connect after a short animation
@@ -86,7 +86,7 @@ import { recommendedFeesFixture } from 'ordpool-sdk';
 const EXT_PATH = path.resolve(__dirname, '../extensions/cat21wallet');
 const RESULTS_DIR = path.resolve(__dirname, '../../../test-results-regtest');
 
-/** Same 0.002 BTC budget as the Xverse spec — comfortably covers
+/** Same 0.002 BTC budget as the Xverse spec: comfortably covers
  *  commit + reveal fees + postage + tip at 5 sat/vB. */
 const FUND_AMOUNT_BTC = 0.002;
 
@@ -161,7 +161,7 @@ test('mint a cube via CAT-21 wallet: fill form → sign in wallet → broadcast 
   const errorGuard = installContextErrorGuard(context);
   const cubes = await context.newPage();
 
-  // Stub /api/v1/fees/recommended — regtest has no ordpool-backend,
+  // Stub /api/v1/fees/recommended: regtest has no ordpool-backend,
   // so this endpoint would 404 without the stub. Deterministic
   // fixed values for the fee-tier button assertions.
   await cubes.route('**/api/v1/fees/recommended', async (route) => {
@@ -185,7 +185,7 @@ test('mint a cube via CAT-21 wallet: fill form → sign in wallet → broadcast 
   await fillCubeSides(cubes, CUBE_SIDE_IDS);
   await shot(cubes, '02a-form-filled');
 
-  // Click mint-cta — triggers the top-right wallet-connect widget when
+  // Click mint-cta: triggers the top-right wallet-connect widget when
   // no wallet is connected yet.
   await expect(cubes.locator('[data-testid="mint-cta"]')).toBeEnabled();
   // `mint-cta` re-renders from funding state that settles after first paint,
@@ -211,7 +211,7 @@ test('mint a cube via CAT-21 wallet: fill form → sign in wallet → broadcast 
 
   await expect(cubes.locator('[data-testid="wallet-connected"]')).toBeVisible();
 
-  // Extract the regtest payment address from the header popover — the
+  // Extract the regtest payment address from the header popover: the
   // full-address element, not the shortened wallet-connected label.
   const paymentAddr = await readWalletPopoverAddress(cubes, 'wallet-popover-payment-address');
   expect(paymentAddr).toMatch(/^bcrt1q/);

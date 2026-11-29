@@ -11,7 +11,7 @@ const cat21Ord = `http://localhost:${regtestStack.ord}`;
 const ordpoolBackend = `http://127.0.0.1:${regtestStack.ordpoolBackend}`;
 
 /**
- * Regtest environment — e2e/regtest/ specs boot the frontend with this.
+ * Regtest environment: e2e/regtest/ specs boot the frontend with this.
  * mempoolApiUrl points at the local electrs container the docker-compose
  * stack brings up; the tip address is a valid bcrt1p bech32m taproot so
  * the reveal's vout[1] doesn't dust-reject on regtest and the reveal
@@ -32,7 +32,7 @@ export const environment = {
   // Same-origin so the dev-server proxy handles CORS + path rewrites:
   // `proxy.conf.regtest.mjs` maps `/api/*` to the stack's electrs
   // (stripping the `/api` prefix, since electrs's Esplora endpoints
-  // live at the root — /address/{}/utxo, /tx, /tx/{}/hex, etc.).
+  // live at the root: /address/{}/utxo, /tx, /tx/{}/hex, etc.).
   mempoolApiUrl: '',
   // The regtest stack's own ord. Everything the app asks for by inscription id
   // exists on THIS chain, inscribed from the committed fixtures by

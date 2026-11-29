@@ -1,4 +1,4 @@
-// Local frontend types — identical shape to what the old auto-generated
+// Local frontend types: identical shape to what the old auto-generated
 // OpenAPI client exposed, so components don't need to change.
 
 export interface Attribute {
@@ -16,7 +16,7 @@ export interface InscriptionExtended {
   inscriptionNumber: number;
   blockHeight: number;
   /**
-   * Unix seconds — the timestamp of the block that contains this
+   * Unix seconds: the timestamp of the block that contains this
    * cube's reveal tx. Immutable on-chain fact, stored directly in
    * the static index so the UI never has to round-trip.
    */

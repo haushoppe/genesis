@@ -15,7 +15,7 @@ interface PriceResponse {
  *
  * Hits `<mempoolApiUrl>/api/v1/prices` (mempool-fork endpoint, served
  * by our ordpool-backend at api.ordpool.space). Regtest env has an
- * empty `mempoolApiUrl` — we return null so the UI hides the USD
+ * empty `mempoolApiUrl`: we return null so the UI hides the USD
  * suffix silently. Any network / parse error falls back the same way.
  */
 @Injectable({ providedIn: 'root' })

@@ -1,7 +1,7 @@
 # Cubes-frontend regtest e2e suite
 
 Real-user-flow proof that inscribing a cube via each supported wallet
-produces an ord-indexed HTML inscription. Not "the button works" —
+produces an ord-indexed HTML inscription. Not "the button works":
 "user clicks Connect → wallet approves → user fills form → user clicks
 Mint → wallet signs → txs broadcast → ord indexes the cube HTML byte-
 for-byte".
@@ -101,7 +101,7 @@ under CI on a mismatch.
 
 ## The mint round-trip a spec must exercise
 
-1. **beforeAll** — clone the Xverse seed user-data-dir, launch headed
+1. **beforeAll**: clone the Xverse seed user-data-dir, launch headed
    Chromium with the wallet .crx loaded, extract extension id from the
    service worker URL.
 2. **Open cubes-frontend** at `CUBES_URL`, the slot's app port.
@@ -120,7 +120,7 @@ under CI on a mismatch.
 8. **Ord assertion**: poll `ord.regtest/inscription/<revealTxid>i0` for
    indexing. Fetch `ord.regtest/content/<id>`. Assert content type is
    `text/html;charset=utf-8` and the bytes match the cube HTML the
-   preview iframe built. Parse via `parseCube()` — round-trip has to
+   preview iframe built. Parse via `parseCube()`: round-trip has to
    produce the same 6 IDs.
 
 ## Commands

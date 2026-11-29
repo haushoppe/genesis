@@ -17,11 +17,11 @@ export class InscriptionListItemComponent {
   /** The cube's rarity row; shown under the name when the list is sorted by rarity. */
   readonly rarity = input<CubeRarity | null>(null);
 
-  /** "Rank #12 · 150 points", or what keeps the cube off the leaderboard. */
+  /** "Rank #12, 150 points", or what keeps the cube off the leaderboard. */
   protected readonly rarityLine = computed(() => {
     const r = this.rarity();
     if (!r) return null;
-    if (r.status === 'scored') return `Rank #${r.rank} · ${r.score} points`;
+    if (r.status === 'scored') return `Rank\u00a0#${r.rank}, ${r.score}\u00a0points`;
     if (r.status === 'cursed') return 'Cursed, no score';
     return 'Not scored';
   });

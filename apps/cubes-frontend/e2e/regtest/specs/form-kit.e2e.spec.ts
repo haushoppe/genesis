@@ -21,7 +21,7 @@ import {
   installContextErrorGuard,
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
-import { connectDialogViolations, formColumnViolations } from '../form-alignment';
+import { connectDialogViolations, formColumnViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -41,7 +41,7 @@ const LEFT_DETAILS = [...LEFT_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'min
 const LEFT_PICKER = [...LEFT_DETAILS, 'mint-coin-list-title', 'mint-expert-details', 'mint-expert-row-*'];
 
 /** The pieces that end on its right edge: fields, the cost figure, the ledger, the cards, the button. */
-const RIGHT_CLEAN = ['mint-fee-bar', 'mint-fee-field', 'mint-cost-value', 'mint-btn'];
+const RIGHT_CLEAN = ['mint-fee-bar', 'mint-fee-field', 'mint-total-vsize', 'mint-btn'];
 // "Paid from" is the ledger's last row: the outpoint and "Change" end on the
 // right edge, on the numbers' edge (HQ FORM-CONCEPT.md, "One left edge").
 const RIGHT_DETAILS = [...RIGHT_CLEAN, 'mint-ledger', 'mint-reveal-weight', 'mint-reveal-weight-bar', 'mint-paid-from', 'mint-change-coin'];
@@ -142,13 +142,32 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     if (width === 1280) await page.setViewportSize({ width: 1280, height: 900 });
     const source = await page.getByTestId('mint-found-funds-source').boundingBox();
     const change = await page.getByTestId('mint-change-coin').boundingBox();
-    expect(source && change && Math.abs(source.y + source.height - (change.y + change.height)), `Paid from at ${width} px is not one line`).toBeLessThanOrEqual(2);
+    // One line: the two boxes overlap vertically by more than half the smaller
+    // one. Their edges differ on a shared line, the outpoint being set smaller.
+    const overlap = source && change
+      ? Math.min(source.y + source.height, change.y + change.height) - Math.max(source.y, change.y)
+      : 0;
+    expect(source && change && overlap - Math.min(source.height, change.height) / 2, `Paid from at ${width} px is not one line`).toBeGreaterThan(0);
     expect(source && change && change.x - (source.x + source.width), `"Change" at ${width} px is not set apart from the outpoint`).toBeGreaterThan(0);
     const spills = await page.getByTestId('mint-ledger').evaluate((ledger) =>
       [...ledger.querySelectorAll('.ledger-value')]
         .filter((cell) => cell.scrollWidth > cell.clientWidth + 0.5)
         .map((cell) => `${cell.getAttribute('data-testid')}: ${cell.scrollWidth} > ${cell.clientWidth}`));
     expect(spills, `ledger values wider than their cell at ${width} px`).toEqual([]);
+    expect(await numberBreaks(checkout), `a number broke from its unit at ${width} px`).toEqual([]);
+    if (width === 390) {
+      // The check itself can fail: a pair with a plain space in a column
+      // narrower than the pair is named.
+      await checkout.evaluate((el) => {
+        const probe = document.createElement('p');
+        probe.setAttribute('data-testid', 'number-break-probe');
+        probe.style.width = '4ch';
+        probe.textContent = '12 345 sat';
+        el.appendChild(probe);
+      });
+      expect(await numberBreaks(checkout)).toContainEqual(expect.stringContaining('number-break-probe breaks across lines'));
+      await page.getByTestId('number-break-probe').evaluate((el) => el.remove());
+    }
     const ledger = await page.getByTestId('mint-ledger').boundingBox();
     const paid = await page.getByTestId('mint-paid-from').boundingBox();
     expect(ledger && paid && paid.x + paid.width - (ledger.x + ledger.width), `Paid from at ${width} px runs past the ledger's right edge`).toBeLessThanOrEqual(0.5);
@@ -161,8 +180,13 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await expect(page.locator('[data-testid^="mint-expert-row-"]').first()).toBeVisible();
   // The coin's amount lives on its card, grouped like every count in the
   // checkout (a space every three digits, never a locale comma).
-  await expect(page.getByTestId('mint-row-value-0')).toHaveText(/^\d{1,3}( \d{3})* sat$/);
+  await expect(page.getByTestId('mint-row-value-0')).toHaveText(/^\d{1,3}([ \u00a0]\d{3})*[ \u00a0]sat$/);
   await stateShots(page, page.getByTestId('mint-expert-details'), 'picker-open');
+  // The coin cards at phone width: their strings are the SDK's, and a number
+  // in them stays with its unit too.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await numberBreaks(checkout), 'a number broke from its unit at 390 px with the coin list open').toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 900 });
   expect(await formColumnViolations(checkout, {
     leftEdge: LEFT_PICKER, rightEdge: RIGHT_PICKER, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin', 'mint-coin-list-title', 'mint-expert-row-*'],
   })).toEqual([]);

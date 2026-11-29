@@ -326,17 +326,17 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   await expect(source).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
   // Each part of the price on its own line, in the family money shape.
   for (const part of ['commit-fee', 'reveal-fee', 'postage', 'change']) {
-    await expect(cubes.locator(`[data-testid="mint-found-funds-${part}"]`)).toHaveText(/^\d[\d\u202f\u00a0 ]* sat( \(~\$[\d.,]+\))?$/);
+    await expect(cubes.locator(`[data-testid="mint-found-funds-${part}"]`)).toHaveText(/^\d[\d\u202f\u00a0 ]*[ \u00a0]sat( \(~\$[\d.,]+\))?$/);
   }
   // Every count in the checkout grouped like the money shape (a space every
   // three digits), never a locale comma.
   // The size next to the price, and commit and reveal apart in Details, both
   // from the SDK's simulation (the unit spec pins the values; this pins that
   // the page renders them).
-  await expect(cubes.locator('[data-testid="mint-total-vsize"]')).toHaveText(/^\s*· \d{1,3}( \d{3})* vB$/);
-  await expect(cubes.locator('[data-testid="mint-found-funds-vsize"]')).toHaveText(/^commit \d{1,3}( \d{3})* vB \+ reveal \d{1,3}( \d{3})* vB$/);
+  await expect(cubes.locator('[data-testid="mint-total-vsize"]')).toHaveText(/^\d{1,3}([ \u00a0]\d{3})*[ \u00a0]vB$/);
+  await expect(cubes.locator('[data-testid="mint-found-funds-vsize"]')).toHaveText(/^commit[ \u00a0]\d{1,3}([ \u00a0]\d{3})*[ \u00a0]vB \+ reveal[ \u00a0]\d{1,3}([ \u00a0]\d{3})*[ \u00a0]vB$/);
   // The reveal against the relay limit, from the SDK's verdict.
-  await expect(cubes.locator('[data-testid="mint-reveal-weight"]')).toContainText(/\d{1,3}( \d{3})* of 400 000 weight units/);
+  await expect(cubes.locator('[data-testid="mint-reveal-weight"]')).toContainText(/\d{1,3}([ \u00a0]\d{3})*[ \u00a0]of 400[ \u00a0]000[ \u00a0]weight[ \u00a0]units/);
   // Connected with a clean coin: the checkout as it opens, then its summary.
   await stateShots(cubes, cubes.locator('[data-testid="mint-checkout"]'), 'checkout-clean');
   await stateShots(cubes, cubes.locator('[data-testid="mint-found-funds-source"]'), 'checkout-summary');

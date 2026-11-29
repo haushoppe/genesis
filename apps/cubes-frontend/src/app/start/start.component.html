@@ -39,7 +39,7 @@
         <!-- Single-address custody caveat: a quiet info note beside the Mint
              button, shown when the connected wallet shares one address for
              payment and ordinals. Info register (bg-info-subtle), full-contrast
-             body text, no icon, no role="alert" — a fact to know before the cube
+             body text, no icon, no role="alert": a fact to know before the cube
              lands, never a warning and never blocking. -->
         @if (custodyCaveat(); as caveat) {
           <div class="rounded border border-info-subtle bg-info-subtle text-body small p-2 mb-0"
@@ -245,14 +245,13 @@
       @if (effectiveFundingUtxo() || fundingReconfirm() || revealVerdict()?.tooHeavy) {
         <div class="form-section" data-testid="mint-cost">
           @if (effectiveFundingUtxo()) {
+            <!-- "You pay N sat ($x)", the size muted at the right end of the
+                 same line (HQ FORM-CONCEPT.md, "Cost line"). -->
             <div class="cost-line" data-testid="mint-found-funds">
-              <span>You pay</span>
-              <span class="cost-value" data-testid="mint-cost-value">
-                <strong data-testid="mint-total-cost">{{ totalSpendLabel() }}</strong>
-                @if (totalVsize(); as vsize) {
-                  <span class="form-muted text-nowrap" data-testid="mint-total-vsize"> · {{ count(vsize) }} vB</span>
-                }
-              </span>
+              <span>You pay <strong data-testid="mint-total-cost">{{ totalSpendLabel() }}</strong></span>
+              @if (totalVsize(); as vsize) {
+                <span class="cost-value form-muted text-nowrap" data-testid="mint-total-vsize">{{ count(vsize) }}&nbsp;vB</span>
+              }
             </div>
             <p class="form-small form-muted" data-testid="mint-cost-note">
               Comes out of your wallet when you mint. Includes the tiny bit of Bitcoin that becomes your cube.
@@ -311,7 +310,7 @@
                       }
                     }
                     <span class="ledger-label">Size</span>
-                    <span class="ledger-value" data-testid="mint-found-funds-vsize">commit {{ count(selRow.simulation.commitVsize) }} vB + reveal {{ count(selRow.simulation.revealVsize) }} vB</span>
+                    <span class="ledger-value" data-testid="mint-found-funds-vsize">commit&nbsp;{{ count(selRow.simulation.commitVsize) }}&nbsp;vB + reveal&nbsp;{{ count(selRow.simulation.revealVsize) }}&nbsp;vB</span>
                   }
 
                   <!-- How much of the relay limit the reveal uses
@@ -320,7 +319,7 @@
                        reason stands above the button too. -->
                   @if (revealVerdict(); as verdict) {
                     <span class="ledger-label">Relay limit</span>
-                    <span class="ledger-value" data-testid="mint-reveal-weight" [class.text-danger]="verdict.tooHeavy">{{ count(verdict.revealWeight) }} of {{ count(verdict.limit) }} weight units</span>
+                    <span class="ledger-value" data-testid="mint-reveal-weight" [class.text-danger]="verdict.tooHeavy">{{ count(verdict.revealWeight) }}&nbsp;of {{ count(verdict.limit) }}&nbsp;weight&nbsp;units</span>
                     <div class="weight-bar ledger-wide" role="meter" aria-label="Reveal weight against the relay limit"
                          data-testid="mint-reveal-weight-bar"
                          [attr.aria-valuenow]="verdict.revealWeight" aria-valuemin="0" [attr.aria-valuemax]="verdict.limit">
@@ -538,7 +537,7 @@
     </div>
     <p class="mb-2" data-testid="mint-status-badge" aria-live="polite">
       @if (ss.state === 'confirmed') {
-        <span class="badge text-bg-success">✅ Confirmed@if (ss.blockHeight) { · block {{ ss.blockHeight }}}</span>
+        <span class="badge text-bg-success">✅ Confirmed@if (ss.blockHeight) {, block&nbsp;{{ ss.blockHeight }}}</span>
       } @else if (ss.state === 'mempool') {
         <span class="badge text-bg-warning">⏳ In the mempool, your cube is rendering above</span>
       } @else {
@@ -601,8 +600,8 @@
                     style="border: 0;"></iframe>
           </div>
           <div>
-            <a [routerLink]="['/inscription', m.inscriptionId]"><strong>Cube #{{ m.inscriptionNumber }}</strong></a><br>
-            <span class="badge text-bg-success" data-testid="my-cube-badge-confirmed">✅ Confirmed@if (m.blockHeight) { · block {{ m.blockHeight }}}</span>
+            <a [routerLink]="['/inscription', m.inscriptionId]"><strong>Cube&nbsp;#{{ m.inscriptionNumber }}</strong></a><br>
+            <span class="badge text-bg-success" data-testid="my-cube-badge-confirmed">✅ Confirmed@if (m.blockHeight) {, block&nbsp;{{ m.blockHeight }}}</span>
             <a class="ms-1 small" [href]="'https://ordpool.space/tx/' + m.revealTxId" target="_blank" rel="noopener"><code [title]="m.revealTxId">{{ m.revealTxId | shortId }}</code></a>
           </div>
         } @else {
@@ -615,7 +614,7 @@
           <div>
             <small class="text-muted">{{ m.createdAt | slice:0:10 }}</small><br>
             @if (ls.state === 'confirmed') {
-              <span class="badge text-bg-success" data-testid="my-cube-badge-confirmed">✅ Confirmed@if (ls.blockHeight) { · block {{ ls.blockHeight }}}</span>
+              <span class="badge text-bg-success" data-testid="my-cube-badge-confirmed">✅ Confirmed@if (ls.blockHeight) {, block&nbsp;{{ ls.blockHeight }}}</span>
             } @else if (ls.state === 'mempool') {
               <span class="badge text-bg-warning" data-testid="my-cube-badge-mempool">⏳ In the mempool</span>
             } @else {
@@ -658,11 +657,10 @@
   }
 
   <p class="mb-3">
-    Here you see all <span data-testid="minted-cubes-total">{{ inscriptionsList.totalInscriptions }}</span> cubes that have been inscribed so far.
+    Here you see all <span data-testid="minted-cubes-total">{{ inscriptionsList.totalInscriptions }}</span>&nbsp;cubes that have been inscribed so far.
     @let cursor = cursorResource.value();
     @if (cursor?.lastScannedBlockHeight; as h) {
-      Indexed up to block
-      <a [href]="'https://ordpool.space/block/' + h" target="_blank" rel="noopener">#{{ h }}</a>@if (cursor?.lastScannedBlockTimestamp; as ts) {
+      Indexed up to block&nbsp;<a [href]="'https://ordpool.space/block/' + h" target="_blank" rel="noopener">#{{ h }}</a>@if (cursor?.lastScannedBlockTimestamp; as ts) {
         <span class="text-muted" data-testid="cursor-block-utc"> (mined {{ (ts * 1000) | date:'yyyy-MM-dd HH:mm':'UTC' }} UTC)</span>
       }.
     }
@@ -710,12 +708,11 @@
 </p>
 
 <p>
-  An OG ordinals experiment from the early days. Live since block
-  <a href="https://ordpool.space/block/795579"><strong>795579</strong></a>,
-  23 June 2023 at <strong>13:33 UTC</strong>.
-  {{ yearsOnChain }} years on-chain and counting: no server to shut off,
+  An OG ordinals experiment from the early days. Live since block&nbsp;<a href="https://ordpool.space/block/795579"><strong>795579</strong></a>,
+  23&nbsp;June&nbsp;2023 at <strong>13:33&nbsp;UTC</strong>.
+  {{ yearsOnChain }}&nbsp;years on-chain and counting: no server to shut off,
   no way to take it back. Cubes are legacy now. Still minting. You're never
-  too late (until cube 10,000)!
+  too late (until cube&nbsp;10,000)!
 </p>
 
 

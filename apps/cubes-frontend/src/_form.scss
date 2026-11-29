@@ -152,15 +152,24 @@
 }
 
 // The cost line: the price on the left edge, the size after it, muted.
+// Where the column does not hold the line, it breaks between its units only
+// ("You pay N sat", "($x)", "M vB"); each unit is nowrap, and the size keeps
+// to the right edge on whichever line it lands (HQ FORM-CONCEPT.md, "Cost line").
 .cost-line {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--form-gap-sm);
+  gap: 0 var(--form-gap-sm);
   font-variant-numeric: tabular-nums;
 }
 
+.cost-price {
+  min-width: 0;
+}
+
 .cost-value {
+  margin-left: auto;
   text-align: right;
 }
 

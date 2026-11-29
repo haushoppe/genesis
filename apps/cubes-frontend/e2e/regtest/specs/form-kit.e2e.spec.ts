@@ -22,8 +22,8 @@ import {
   installContextErrorGuard,
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
-import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
-import { connectDialogViolations, feeStripReading, ledgerSum, formColumnViolations, ledgerSizeViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
+import { FEE_TIER_LABELS, formatFiatAmount, formatSatAmount, LEDGER_LABELS } from 'ordpool-sdk';
+import { connectDialogViolations, costLineReading, feeStripReading, ledgerSum, formColumnViolations, ledgerSizeViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -383,6 +383,40 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
       }
     });
     console.log(`wide fiat at ${width} px: ${fit.stacked} stacked, ${fit.wrapped} labels on two lines`);
+  }
+  // The cost line with a rate and a large amount: regtest has no rate, so
+  // the price and its fiat half are filled with wide figures. Where the
+  // column does not hold the line it breaks between "You pay N sat", "($x)"
+  // and "M vB" only, each whole, the size on the right edge.
+  const costLine = page.getByTestId('mint-found-funds');
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await costLine.evaluate((line, texts) => {
+      for (const [id, text] of Object.entries(texts)) {
+        const el = line.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+        if (!el) continue;
+        el.dataset['text'] = el.textContent ?? '';
+        el.textContent = text;
+      }
+    }, { 'mint-total-cost': formatSatAmount(199_370_400), 'mint-total-fiat': `(${wideFiat})` });
+    const reading = await costLineReading(costLine);
+    await costLine.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${STATE_SHOTS}/form-cost-line-wide-${width}.png` });
+    await costLine.evaluate((line) => {
+      for (const el of line.querySelectorAll<HTMLElement>('[data-text]')) {
+        el.textContent = el.dataset['text'] ?? '';
+        delete el.dataset['text'];
+      }
+    });
+    console.log(`cost line at ${width} px with a wide price: ${reading.lines} lines`);
+    expect(reading.violations, `the cost line at ${width} px with a wide price`).toEqual([]);
+    // The probe is only evidence if the line did have to break.
+    if (width === 320) expect(reading.lines, 'the wide cost line fits on one line at 320 px').toBeGreaterThan(1);
+  }
+  // At every width as rendered, the check holds too.
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    expect((await costLineReading(costLine)).violations, `the cost line at ${width} px`).toEqual([]);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
   expect(await formColumnViolations(checkout, {

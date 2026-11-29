@@ -960,6 +960,20 @@ export class StartComponent {
     return formatFiatAmount(sats, this.btcUsdResource.value() ?? null, { currency: 'USD' }) ?? '';
   }
 
+  /** The cost line's sat half, "3 000 sat"; empty until a coin is simulated. */
+  protected readonly totalSpendSatText = computed<string>(() => {
+    const sats = this.totalSpendSats();
+    return sats == null ? '' : formatSatAmount(sats);
+  });
+
+  /** The cost line's fiat half, "($1.85)"; empty without a live rate, never guessed. */
+  protected readonly totalSpendFiatText = computed<string>(() => {
+    const sats = this.totalSpendSats();
+    if (sats == null) return '';
+    const fiat = formatFiatAmount(sats, this.btcUsdResource.value() ?? null, { currency: 'USD' });
+    return fiat === null ? '' : `(${fiat})`;
+  });
+
   /** Human-friendly cost line: `"3 000 sat (~$1.85)"` or just `"3 000 sat"`. */
   protected readonly totalSpendLabel = computed<string>(() => {
     const sats = this.totalSpendSats();

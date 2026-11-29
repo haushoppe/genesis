@@ -128,6 +128,8 @@ interface StartView {
   mintGateError(): string | null;
   totalVsize(): number | null;
   totalSpendLabel(): string;
+  totalSpendSatText(): string;
+  totalSpendFiatText(): string;
   totalSpendSats(): number | null;
   count(n: number): string;
   priceChecking(): boolean;
@@ -321,6 +323,11 @@ describe('the cost line and Details carry fiat when a live rate is known', () =>
     }, { timeout: 4_000, interval: 25 });
 
     expect(component.totalSpendLabel()).toMatch(/^\d[\d\u202f\u00a0 ]*\u00a0sat \(\$\d+\.\d{2}\)$/);
+    // The cost line shows the same text as two units, so it can break
+    // between them and nowhere else.
+    expect(component.totalSpendSatText()).toMatch(/^\d[\d\u202f\u00a0]*\u00a0sat$/);
+    expect(component.totalSpendFiatText()).toMatch(/^\(\$\d+\.\d{2}\)$/);
+    expect(`${component.totalSpendSatText()} ${component.totalSpendFiatText()}`).toBe(component.totalSpendLabel());
     // Each part of the ledger: the sats in their cell (the number keeps its
     // unit, U+00A0) and the dollars in theirs; 546 sat at 60 000 USD/BTC is
     // 0.3276 USD.
@@ -335,6 +342,8 @@ describe('the cost line and Details carry fiat when a live rate is known', () =>
     expect(component.sat(546)).toBe('546\u00a0sat');
     // No rate, no figure: the fiat cell stays empty rather than show a guess.
     expect(component.fiat(546)).toBe('');
+    expect(component.totalSpendFiatText()).toBe('');
+    expect(component.totalSpendSatText()).toBe(component.totalSpendLabel());
   });
 });
 

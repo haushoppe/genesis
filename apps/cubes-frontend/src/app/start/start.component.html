@@ -245,9 +245,12 @@
         <div class="form-section" data-testid="mint-cost">
           @if (effectiveFundingUtxo()) {
             <!-- "You pay N sat ($x)", the size muted at the right end of the
-                 same line (HQ FORM-CONCEPT.md, "Cost line"). -->
+                 same line (HQ FORM-CONCEPT.md, "Cost line"). Where the column
+                 does not hold it, the line breaks between its three units
+                 only: "You pay N sat", "($x)" and "M vB" each stay whole, the
+                 size right-aligned. &ngsp; keeps the space between the units. -->
             <div class="cost-line" data-testid="mint-found-funds">
-              <span>You pay <strong data-testid="mint-total-cost">{{ totalSpendLabel() }}</strong></span>
+              <span class="cost-price"><span class="text-nowrap" data-testid="mint-total-price">You pay <strong data-testid="mint-total-cost">{{ totalSpendSatText() }}</strong></span>&ngsp;<span class="text-nowrap" data-testid="mint-total-fiat">{{ totalSpendFiatText() }}</span></span>
               @if (totalVsize(); as vsize) {
                 <span class="cost-value form-muted text-nowrap" data-testid="mint-total-vsize">{{ count(vsize) }}&nbsp;vB</span>
               }

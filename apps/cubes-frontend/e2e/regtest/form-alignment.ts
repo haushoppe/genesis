@@ -382,3 +382,53 @@ export async function ledgerSizeViolations(ledger: Locator): Promise<string[]> {
     return out;
   });
 }
+
+/** What the cost line looks like at one width. */
+export interface CostLineReading {
+  violations: string[];
+  /** How many text lines the cost line takes. */
+  lines: number;
+}
+
+/**
+ * The cost line at any width (HQ FORM-CONCEPT.md, "Cost line"): it breaks
+ * between its units only. "You pay N sat" (`mint-total-price`), "($x)"
+ * (`mint-total-fiat`, when it has text) and "M vB" (`mint-total-vsize`) each
+ * stay on one line, read with a Range on their text; every unit stays inside
+ * the line's box; the size ends on the line's right edge; the page does not
+ * scroll sideways.
+ */
+export async function costLineReading(line: Locator): Promise<CostLineReading> {
+  return line.evaluate((root) => {
+    const out: string[] = [];
+    const range = document.createRange();
+    const lineBox = root.getBoundingClientRect();
+    const textRects = (el: Element) => {
+      range.selectNodeContents(el);
+      return [...range.getClientRects()].filter((r) => r.width > 0);
+    };
+    const tops = new Set<number>();
+    for (const id of ['mint-total-price', 'mint-total-fiat', 'mint-total-vsize']) {
+      const el = root.querySelector(`[data-testid="${id}"]`);
+      if (!el) { out.push(`${id} is missing`); continue; }
+      const rects = textRects(el);
+      if (rects.length === 0) continue;
+      const half = parseFloat(getComputedStyle(el).lineHeight) / 2;
+      const top = Math.min(...rects.map((r) => r.top));
+      const bottom = Math.max(...rects.map((r) => r.top));
+      if (bottom - top > half) out.push(`${id} breaks inside itself`);
+      rects.forEach((r) => tops.add(Math.round(r.top)));
+      const left = Math.min(...rects.map((r) => r.left));
+      const right = Math.max(...rects.map((r) => r.right));
+      if (left < lineBox.left - 0.5 || right > lineBox.right + 0.5) out.push(`${id} runs out of the cost line`);
+      if (id === 'mint-total-vsize' && Math.abs(lineBox.right - right) > 0.5) out.push(`the size ends ${(lineBox.right - right).toFixed(1)} px before the line's right edge`);
+    }
+    const overflow = document.documentElement.scrollWidth - window.innerWidth;
+    if (overflow > 0) out.push(`the page scrolls ${overflow} px sideways`);
+    // Glyphs of one line differ by a pixel or two; lines are a line height apart.
+    const sorted = [...tops].sort((a, b) => a - b);
+    let lines = sorted.length ? 1 : 0;
+    for (let i = 1; i < sorted.length; i++) if (sorted[i] - sorted[i - 1] > 4) lines++;
+    return { violations: out, lines };
+  });
+}

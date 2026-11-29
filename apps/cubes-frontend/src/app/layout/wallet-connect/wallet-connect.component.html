@@ -154,7 +154,7 @@
   <button
     #walletPopover="ngbPopover"
     type="button"
-    class="btn text-nowrap"
+    class="btn text-nowrap header-wallet-btn"
     [class.btn-outline-light]="!networkMismatch()"
     [class.btn-outline-warning]="networkMismatch()"
     [ngbPopover]="popContent"
@@ -165,11 +165,14 @@
     [title]="networkMismatch()
       ? 'Wallet is on the wrong network. Expected: ' + expectedNetworkGroup
       : 'Connected via ' + knownOrdinalWallets[wallet.type].label">
+    <!-- Connected: the wallet's logo and name, in the frame and at the height
+         of "Connect" (HQ FORM-CONCEPT.md, "The header button"). The address
+         is in the popover this opens. -->
     @if (networkMismatch()) {
-      <span aria-hidden="true" class="me-1">⚠</span>
+      <span aria-hidden="true">⚠</span>
     }
-    <i class="bi bi-wallet2 me-1"></i>
-    <code data-testid="wallet-connected-address">{{ shortAddress(wallet.paymentAddress) }}</code>
+    <img class="header-wallet-logo" [src]="knownOrdinalWallets[wallet.type].logo" alt="" width="20" height="20">
+    <span data-testid="wallet-connected-name">{{ knownOrdinalWallets[wallet.type].label }}</span>
   </button>
 
   <ng-template #popTitle>
@@ -223,11 +226,11 @@
        in full. The accessible name restores the noun the icon carries visually,
        so the icon itself is decorative. -->
   <button type="button"
-          class="btn btn-outline-light text-nowrap"
+          class="btn btn-outline-light text-nowrap header-wallet-btn"
           data-testid="wallet-connect-btn"
           [attr.aria-label]="connectButtonAccessibleName"
           (click)="open()">
-    <i class="bi bi-wallet2 me-1" aria-hidden="true"></i>
+    <i class="bi bi-wallet2" aria-hidden="true"></i>
     {{ connectButtonLabel }}
   </button>
 }

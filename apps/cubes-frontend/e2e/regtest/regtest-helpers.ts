@@ -263,7 +263,7 @@ export async function connectWatchOnly(page: Page, accountTpub: string): Promise
   await expect(scriptType).toHaveValue('p2tr');
   await page.getByTestId('wallet-xpub-connect').click();
 
-  const connected = page.getByTestId('wallet-connected-address');
+  const connected = page.getByTestId('wallet-connected-name');
   await expect(xpubError.or(connected).first()).toBeVisible();
   if (await xpubError.isVisible()) {
     throw new Error(`the app rejected the pasted xpub: ${(await xpubError.textContent())?.trim()}`);

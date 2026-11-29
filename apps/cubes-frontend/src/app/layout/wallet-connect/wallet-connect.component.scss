@@ -13,3 +13,17 @@
 [ngbAutofocus] {
   outline: none;
 }
+
+// The header button, connected or not: one frame, one height. Its parts (the
+// icon or the logo, the label) sit at one gap, centred on the line.
+.header-wallet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.header-wallet-logo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}

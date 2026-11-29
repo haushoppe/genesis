@@ -28,13 +28,18 @@
 
 // X-Small devices (portrait phones)
 @media (min-width: 0) {
+  // The wordmark gives way to the wallet button on a narrow screen: the
+  // button carries the connected wallet's logo and name on every width.
   .logo-container {
     text-align: left;
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .logo {
     width: 200px;
-    height: 24px;
+    max-width: 100%;
+    height: auto;
   }
 
   .presents {

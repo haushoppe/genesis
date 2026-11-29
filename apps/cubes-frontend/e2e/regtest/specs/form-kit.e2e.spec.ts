@@ -55,6 +55,22 @@ const COIN_SATS = 2_000_000;
 
 let browser: Browser;
 
+/**
+ * The header's wallet button at phone and desktop width: its height, its right
+ * edge, and how far it reaches into the wordmark (positive is an overlap).
+ */
+async function headerButton(page: Page, testId: string): Promise<Record<390 | 1280, { height: number; right: number; overlap: number }>> {
+  const out = {} as Record<390 | 1280, { height: number; right: number; overlap: number }>;
+  for (const width of [390, 1280] as const) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const button = await page.getByTestId(testId).boundingBox();
+    const logo = await page.locator('.header-bar .logo').boundingBox();
+    if (!button || !logo) throw new Error(`${testId} or the wordmark is not laid out at ${width} px`);
+    out[width] = { height: button.height, right: button.x + button.width, overlap: logo.x + logo.width - button.x };
+  }
+  return out;
+}
+
 test.beforeAll(async () => {
   const tip = Number(rpc('getblockcount').trim());
   if (tip < 101) {
@@ -85,6 +101,8 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await expect(page.getByTestId('mint-cta')).toBeEnabled();
   await stateShots(page, page.getByTestId('mint-cta'), 'form-no-wallet');
 
+  const unconnected = await headerButton(page, 'wallet-connect-btn');
+
   await page.getByTestId('wallet-connect-btn').click();
   const dialog = page.locator('.modal-content');
   await expect(page.getByTestId('wallet-picker-list')).toBeVisible();
@@ -109,6 +127,16 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await expect(page.locator('[data-testid="page-title"]')).toBeVisible();
   await openDetails(page, 'configurator-advanced');
   await fillCubeSides(page, RENDERABLE_SIDE_IDS);
+
+  // Connected, the header button shows the wallet's logo and name, at the
+  // height of "Connect" on every width, and the wordmark makes room for it.
+  await expect(page.getByTestId('wallet-connected-name')).toHaveText('Watch-only (xpub)');
+  const connected = await headerButton(page, 'wallet-connected-btn');
+  for (const width of [390, 1280] as const) {
+    expect(Math.abs(connected[width].height - unconnected[width].height), `header button at ${width} px: ${connected[width].height} px connected, ${unconnected[width].height} px unconnected`).toBeLessThanOrEqual(0.5);
+    expect(connected[width].overlap, `the connected header button overlaps the wordmark at ${width} px`).toBeLessThanOrEqual(0);
+    expect(connected[width].right, `the connected header button runs past the screen at ${width} px`).toBeLessThanOrEqual(width);
+  }
 
   await openMintCheckout(page);
   const checkout = page.getByTestId('mint-checkout');

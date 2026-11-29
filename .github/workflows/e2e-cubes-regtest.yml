@@ -573,6 +573,13 @@ jobs:
 
       # Tears the slot's compose projects down and releases the slot. --force
       # because its owner, this job's worker process, is still running.
+      # The backend's error lines (its logger's `] ERR:`), printed on every
+      # lane, passed or failed; it reports and does not gate. Before the
+      # teardown, which removes the container the script reads.
+      - name: Backend error lines
+        if: always()
+        run: bash node_modules/ordpool-sdk/e2e/backend-log-errors.sh
+
       - name: Tear down the regtest stack and release its slot
         if: always() && env.E2E_SLOT != ''
         run: node node_modules/ordpool-sdk/scripts/e2e-slots.mjs down "$E2E_SLOT" --force

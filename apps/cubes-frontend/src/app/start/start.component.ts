@@ -949,6 +949,12 @@ export class StartComponent {
     return row.simulation.revealFeeSats + (row.preview?.tipSats ?? 0);
   }
 
+  /**
+   * Whether Details has a fiat column: only with a live rate. Without one the
+   * column is dropped, so its gap does not hold the numbers off the right edge.
+   */
+  protected readonly hasFiat = computed(() => this.btcUsdResource.value() != null);
+
   /** A Details amount's fiat cell: the SDK's figure at the live rate, empty without one. */
   protected fiat(sats: number): string {
     return formatFiatAmount(sats, this.btcUsdResource.value() ?? null, { currency: 'USD' }) ?? '';

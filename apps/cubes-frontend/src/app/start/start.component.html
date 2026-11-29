@@ -285,7 +285,7 @@
                    vB column of the two transactions. Last, "Paid from" with
                    "Change", the one way into the coin list from a clean form. -->
               @if (effectiveFundingUtxo(); as sel) {
-                <div class="ledger" data-testid="mint-ledger">
+                <div class="ledger" [class.ledger-no-fiat]="!hasFiat()" data-testid="mint-ledger">
                   @if (selectedRow(); as selRow) {
                     <span class="ledger-label" title="The network fee of the first transaction, which pays for the reveal">{{ ledgerLabels.commit }}</span>
                     <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ sat(selRow.simulation.commitFeeSats) }}</span>

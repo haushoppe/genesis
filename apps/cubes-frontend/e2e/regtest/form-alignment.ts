@@ -147,3 +147,35 @@ export async function numberBreaks(root: Locator): Promise<string[]> {
     return out;
   });
 }
+
+/**
+ * The ledger's numbers end on the column's right edge (HQ FORM-CONCEPT.md,
+ * "Cost line"): the rightmost glyph of its value columns, measured with a
+ * Range on the text, not the cell box, stands where the ledger's box ends,
+ * at every width. A column that stays in the grid empty (a fiat column
+ * without a rate) keeps its gap and holds the numbers off the edge while
+ * every box still lines up, so the box checks cannot see it. The "Paid from"
+ * row is left out: its "Change" link ends on the edge either way.
+ */
+export async function ledgerTextEdgeViolations(ledger: Locator): Promise<string[]> {
+  return ledger.evaluate((el) => {
+    const edge = el.getBoundingClientRect().right;
+    const range = document.createRange();
+    let right = -Infinity;
+    let owner = '';
+    for (const cell of el.querySelectorAll('.ledger-value')) {
+      if (cell.closest('.ledger-row') || !(cell.textContent ?? '').trim()) continue;
+      range.selectNodeContents(cell);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+      if (rects.length === 0) continue;
+      const cellRight = Math.max(...rects.map((r) => r.right));
+      if (cellRight > right) {
+        right = cellRight;
+        owner = cell.getAttribute('data-testid') ?? '';
+      }
+    }
+    if (right === -Infinity) return ['the ledger shows no number'];
+    const off = edge - right;
+    return Math.abs(off) > 0.5 ? [`the ledger's numbers end ${off.toFixed(1)} px before its right edge (rightmost: ${owner})`] : [];
+  });
+}

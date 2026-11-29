@@ -210,11 +210,25 @@
   font-size: 0.85em;
 }
 
+// Without a live rate there is no fiat column: an empty column keeps its gap,
+// which would hold the numbers off the right edge.
+.ledger-no-fiat {
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+
+  .ledger-fiat {
+    display: none;
+  }
+}
+
 // Below 576 px the vB column is hidden and the size stands in the cost line
 // only, as on ordpool.space; label, sat and fiat keep their columns.
 @media (max-width: 575.98px) {
   .ledger {
     grid-template-columns: minmax(0, 1fr) max-content max-content;
+  }
+
+  .ledger.ledger-no-fiat {
+    grid-template-columns: minmax(0, 1fr) max-content;
   }
 
   .ledger-vb {

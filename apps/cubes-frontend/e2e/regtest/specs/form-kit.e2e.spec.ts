@@ -23,7 +23,7 @@ import {
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
 import { LEDGER_LABELS } from 'ordpool-sdk';
-import { connectDialogViolations, formColumnViolations, numberBreaks } from '../form-alignment';
+import { connectDialogViolations, formColumnViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -218,7 +218,14 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
       expect(await numberBreaks(checkout)).toContainEqual(expect.stringContaining('number-break-probe breaks across lines'));
       await page.getByTestId('number-break-probe').evaluate((el) => el.remove());
     }
-    const ledger = await page.getByTestId('mint-ledger').boundingBox();
+    // The numbers end on the right edge, where the cost line, the fee field
+    // and "Change" end; and the check turns red when they stop 4 px short.
+    const ledgerEl = page.getByTestId('mint-ledger');
+    expect(await ledgerTextEdgeViolations(ledgerEl), `ledger numbers at ${width} px`).toEqual([]);
+    await ledgerEl.evaluate((el: HTMLElement) => { el.style.paddingRight = '4px'; });
+    expect(await ledgerTextEdgeViolations(ledgerEl)).toContainEqual(expect.stringContaining('end 4.0 px before its right edge'));
+    await ledgerEl.evaluate((el: HTMLElement) => { el.style.paddingRight = ''; });
+    const ledger = await ledgerEl.boundingBox();
     const paid = await page.getByTestId('mint-paid-from').boundingBox();
     expect(ledger && paid && paid.x + paid.width - (ledger.x + ledger.width), `Paid from at ${width} px runs past the ledger's right edge`).toBeLessThanOrEqual(0.5);
   }

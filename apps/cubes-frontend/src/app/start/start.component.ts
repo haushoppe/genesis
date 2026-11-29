@@ -8,6 +8,7 @@ import {
   AUTO_SCAN_MAX_VALUE_SAT,
   BITCOIN_MIN_RELAY_FEE_SAT_PER_VBYTE,
   Cat21Service,
+  CONNECT_PANEL_HEADING,
   InscribeMintOrchestrator,
   InscribePreview,
   InscribeRevealPendingError,
@@ -33,15 +34,11 @@ import {
   formatSats,
   formatSatsWithUsd,
   getAddressNetwork,
-  getDummyKeypair,
-  prepareInscribeFundingInput,
-  simulateInscribeFees,
   singleAddressCaveat,
-  toScureNetwork,
   usesSingleAddress,
   validateInscribeOperation,
 } from 'ordpool-sdk';
-import { catchError, debounceTime, finalize, firstValueFrom, map, Observable, of } from 'rxjs';
+import { catchError, debounceTime, finalize, firstValueFrom, Observable, of } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { yearsOnChainLabel } from './years-on-chain';
@@ -896,96 +893,15 @@ export class StartComponent {
 
   /** The cube HTML for the current form, memoised so the parseCube
    *  round-trip runs once per cubeDetails change (shared by the
-   *  pre-connect cost, the orchestrator body build, and mint()). */
+   *  orchestrator body build and mint()). */
   private readonly cubeHtml = computed<string>(() => getCubeHtml(this.cubeDetails()));
 
   /** The exact bytes inscribed for the current cube. */
   private readonly cubeBody = computed<Uint8Array>(() => new TextEncoder().encode(this.cubeHtml()));
 
-  /**
-   * Constant-derived simulation context: the dummy p2wpkh keypair +
-   * synthetic funding input the pre-connect cost sim runs against. It
-   * depends only on HAUSHOPPE_TIP_ADDRESS's network, never on any form
-   * input, so a dep-free `computed` derives the keypair once (lazily,
-   * on first read) and caches it for the component's life instead of
-   * re-deriving it on every recompute. A throw here (invalid address)
-   * surfaces inside the sim's try/catch below.
-   */
-  private readonly simContext = computed(() => {
-    const network = this.deriveNetwork();
-    const dummy = getDummyKeypair(toScureNetwork(network));
-    // p2wpkh matches Xverse's payment-address format for new accounts
-    // and every other native-segwit-payment wallet we support. Small
-    // delta versus p2sh-p2wpkh legacy Xverse.
-    const fundingInput = prepareInscribeFundingInput({
-      utxo: { txid: 'f'.repeat(64), vout: 0, value: 10_000_000, status: { confirmed: true } },
-      paymentPublicKey: dummy.dummyPublicKey,
-      paymentAddress: dummy.addressP2WPKH,
-      isSimulation: true,
-      network,
-    });
-    return { network, dummy, fundingInput };
-  });
-
-  /**
-   * Wallet-agnostic mint-cost: runs the SDK's `simulateInscribeFees`
-   * against the synthetic Xverse-shaped funding input (see `simContext`)
-   * and the ACTUAL cube body (title-varying byte count) at the current
-   * fee-rate. Debounced 150 ms so live typing in the title / id / colour
-   * fields does not re-run the sim (3 PSBT builds) on every keystroke.
-   * The sim + its error logging live in the observable's `map`, not a
-   * `computed`, so the derivation stays a pure signal. Shown before the
-   * user connects a wallet; once a UTXO is picked, `totalSpendLabel`
-   * above takes over with the exact number for the connected wallet's
-   * real UTXO.
-   */
-  protected readonly preConnectMintSats = toSignal(
-    toObservable(computed(() => ({
-      feeRate: this.mintFormData().feeRate,
-      body: this.cubeBody(),
-      warn: isCubeWarningHtml(this.cubeHtml()),
-      // Track selection reactively. A non-null -> null transition (wallet
-      // disconnect / orchestrator reset) must re-emit so the pre-connect
-      // estimate reappears; reading selectedRow() inside the untracked map
-      // below would miss that transition and leave the cost line blank.
-      hasSelection: this.selectedRow() !== null,
-    }))).pipe(
-      debounceTime(150),
-      map(({ feeRate, body, warn, hasSelection }): number | null => {
-        // Skip the 3-PSBT sim while a UTXO is selected: the template hides
-        // this pre-connect estimate behind `!selectedRow()`, and
-        // `totalSpendLabel` shows the exact per-UTXO cost instead.
-        if (hasSelection) return null;
-        // Reject non-finite rates (Infinity from a `1e999` input, NaN) so
-        // the Cost line never renders "Infinity sat" / "NaN sat".
-        if (warn || !isRelayableFeeRate(feeRate)) return null;
-        try {
-          const { network, dummy, fundingInput } = this.simContext();
-          const sim = simulateInscribeFees({
-            feeRatePerVbyte: feeRate,
-            body,
-            contentType: 'text/html;charset=utf-8',
-            fundingInput,
-            senderChangeAddress: dummy.addressP2WPKH,
-            recipientAddress: dummy.addressP2TR,
-            ephemeralPubkeyXonly: dummy.xOnlyDummyPublicKey,
-            tip: { address: HAUSHOPPE_TIP_ADDRESS, value: HAUSHOPPE_TIP_SATS },
-            network,
-          });
-          return sim.fundingRequirementSats;
-        } catch (err) {
-          console.warn('[cubes] pre-connect cost simulation failed', err);
-          return null;
-        }
-      }),
-    ),
-    { initialValue: null },
-  );
-  protected readonly preConnectMintLabel = computed<string>(() => {
-    const sats = this.preConnectMintSats();
-    if (sats == null) return '';
-    return formatSatsWithUsd(sats, this.btcUsdResource.value() ?? null);
-  });
+  /** The SDK's "Connect a wallet", the mint button's label before a wallet is
+   *  connected, so it reads the same as the dialog it opens on every site. */
+  protected readonly connectPanelHeading = CONNECT_PANEL_HEADING;
 
   /** Short middle-ellipsis form of the connected payment address. */
   protected readonly connectedAddressShort = computed<string>(() => {

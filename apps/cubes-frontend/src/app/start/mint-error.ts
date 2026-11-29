@@ -14,8 +14,8 @@ import { Component, effect, input } from '@angular/core';
 @Component({
   selector: 'app-mint-error',
   template: `
-    <div class="alert alert-danger" role="alert" data-testid="mint-error" [attr.data-failure-code]="failureCode()">
-      <p class="mb-0" data-testid="mint-error-message">❌ {{ userMessage() ?? fallback }}</p>
+    <div class="alert alert-danger form-notice" role="alert" data-testid="mint-error" [attr.data-failure-code]="failureCode()">
+      <p data-testid="mint-error-message">❌ {{ userMessage() ?? fallback }}</p>
     </div>
   `,
 })

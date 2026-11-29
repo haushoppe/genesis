@@ -30,8 +30,9 @@ import { ShortIdPipe } from '../layout/short-id.pipe';
   selector: 'app-funding-dropped-selection',
   imports: [ShortIdPipe],
   template: `
-    <div class="alert alert-warning py-2 px-3 small" role="alert"
+    <div class="alert alert-warning form-notice" role="alert"
          data-testid="mint-dropped-selection" [attr.data-reason]="dropped().reason">
+      <p>
       The funding coin you picked,
       <code class="text-nowrap" data-testid="mint-dropped-selection-coin" [title]="dropped().txid + ':' + dropped().vout">{{ dropped().txid | shortId }}:{{ dropped().vout }}</code>,
       <span data-testid="mint-dropped-selection-reason">{{ reasonText[dropped().reason] ?? fallbackReason }}</span>
@@ -41,6 +42,7 @@ import { ShortIdPipe } from '../layout/short-id.pipe';
       } @else {
         No other coin is picked for you.
       }
+      </p>
     </div>
   `,
 })

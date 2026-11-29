@@ -1,0 +1,374 @@
+// The form kit (HQ FORM-CONCEPT.md, "One family, one kit"): every piece of the
+// checkout and the connect dialog, built on the site's spacing and type
+// tokens. A form uses these classes and nothing else: no inline style, no
+// utility margin or padding, no component-local font size. A new need becomes
+// a class here.
+
+:root {
+  // Two gaps: between the sections of a form, and inside one section. Both are
+  // Bootstrap's spacers, the site's spacing scale.
+  --form-gap: #{map-get($spacers, 4)};
+  --form-gap-sm: #{map-get($spacers, 2)};
+
+  // Three sizes: title, body (the site's body size, see styles.scss) and small.
+  --form-text-title: 1.5rem;
+  --form-text-body: 1.2rem;
+  --form-text-small: 1rem;
+
+  // The column a form sits in on a wide screen.
+  --form-column: 40rem;
+
+  // A dialog row: the height every row has, button or not, and the least width
+  // of a row button (the size the sister sites use).
+  --connect-row-height: 2.5rem;
+  --connect-action-min: 6rem;
+}
+
+// The column. Its content box is the one left edge and the one right edge;
+// the large gap is the only space between its sections.
+.form-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+  max-width: var(--form-column);
+  margin-inline: auto;
+  font-size: var(--form-text-body);
+}
+
+.form-panel {
+  padding: var(--form-gap);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+}
+
+// One section; the small gap is the only space between its parts.
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap-sm);
+}
+
+// The column and its sections own the spacing, so nothing inside keeps a
+// margin of its own (Bootstrap gives p, ul and .alert one).
+.form-column > *,
+.form-section > *,
+.form-notice > * {
+  margin: 0;
+}
+
+.form-title {
+  font-size: var(--form-text-title);
+}
+
+.form-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--form-gap-sm);
+}
+
+.form-small {
+  font-size: var(--form-text-small);
+}
+
+.form-muted {
+  color: var(--bs-secondary-color);
+}
+
+.form-label {
+  font-size: var(--form-text-body);
+}
+
+// A button that reads as a link: no padding, so it starts on the text's edge.
+.form-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bs-link-color);
+  font: inherit;
+  text-decoration: underline;
+  vertical-align: baseline;
+
+  &:hover {
+    color: var(--bs-link-hover-color);
+  }
+}
+
+// The primary button spans the column.
+.form-button {
+  width: 100%;
+  font-size: var(--form-text-body);
+}
+
+.form-field {
+  width: 100%;
+  font-size: var(--form-text-body);
+
+  .form-control,
+  .input-group-text {
+    font-size: var(--form-text-body);
+  }
+}
+
+// Fee rate (HQ FORM-CONCEPT.md, "Fee rate"): the recommended rates as one
+// clickable bar above the field. Theme variables only, no colour of its own.
+.fee-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  overflow: hidden;
+}
+
+.fee-bar-segment {
+  display: grid;
+  padding: var(--form-gap-sm) 0;
+  border: 0;
+  border-right: var(--bs-border-width) solid var(--bs-border-color);
+  background: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+  font-size: var(--form-text-small);
+  line-height: 1.2;
+  text-align: center;
+
+  &:last-child {
+    border-right: 0;
+  }
+
+  strong {
+    color: var(--bs-body-color);
+    font-size: var(--form-text-body);
+  }
+
+  &.active {
+    background: var(--bs-body-color);
+    color: var(--bs-body-bg);
+
+    strong {
+      color: var(--bs-body-bg);
+    }
+  }
+}
+
+// The cost line: the price on the left edge, the size after it, muted.
+.cost-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--form-gap-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-value {
+  text-align: right;
+}
+
+// Details: the disclosure under the cost line.
+.form-details > summary {
+  font-size: var(--form-text-small);
+  color: var(--bs-secondary-color);
+  cursor: pointer;
+}
+
+.form-details[open] > summary {
+  margin-bottom: var(--form-gap-sm);
+}
+
+// "Paid from": one line on the left edge, the coin, its value and "Change" at
+// its end, wrapping as text at phone width.
+.paid-from {
+  font-size: var(--form-text-small);
+  color: var(--bs-secondary-color);
+  overflow-wrap: anywhere;
+}
+
+// The ledger: labels on the left edge, numbers right-aligned in their column,
+// the last column ending on the right edge.
+.ledger {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--form-gap);
+  row-gap: 0;
+  font-size: var(--form-text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-label {
+  color: var(--bs-secondary-color);
+  white-space: nowrap;
+}
+
+.ledger-value {
+  text-align: right;
+}
+
+.ledger-wide {
+  grid-column: 1 / -1;
+}
+
+// How much of the relay limit the reveal uses. A plain bar; the danger colour
+// only when the SDK refuses the reveal as too heavy.
+.weight-bar {
+  height: 0.35rem;
+  margin-top: 0.25rem;
+  background: var(--bs-secondary-bg);
+  overflow: hidden;
+}
+
+.weight-bar-fill {
+  height: 100%;
+  background: var(--bs-secondary-color);
+}
+
+.weight-bar-fill-over {
+  background: var(--bs-danger);
+}
+
+// The coin list (HQ FORM-CONCEPT.md, "The coin list"): one card per coin, all
+// of one width, a radio, the amount, muted lines, and what the coin carries
+// as its only signal, in the attention colour.
+.coin-list {
+  display: grid;
+  gap: var(--form-gap-sm);
+}
+
+.coin-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--form-gap-sm);
+  padding: var(--form-gap-sm);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  background: var(--bs-body-bg);
+  cursor: pointer;
+
+  &:has(input:checked) {
+    border-color: var(--bs-body-color);
+  }
+
+  > input {
+    margin: 0.25em 0 0;
+  }
+}
+
+.coin-card-off {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.coin-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--form-gap-sm);
+}
+
+.coin-card-meta {
+  display: block;
+  font-size: var(--form-text-small);
+  color: var(--bs-secondary-color);
+}
+
+// A shortened id is short enough for one line; a rare sat's label is not,
+// and has to wrap inside the card rather than run out of it at phone width.
+.coin-card-asset {
+  display: block;
+  font-size: var(--form-text-small);
+  color: var(--bs-warning-text-emphasis);
+}
+
+// An inscription id in the monospace face at the size of the text around it:
+// the monospace face runs larger at the same font size.
+.asset-id {
+  font-family: var(--bs-font-monospace);
+  font-size: 0.9em;
+}
+
+// The one box: amber, directly above the button. Its parts sit at the small gap.
+.form-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap-sm);
+  margin: 0;
+  padding: var(--form-gap-sm) var(--form-gap-sm);
+  font-size: var(--form-text-small);
+}
+
+.form-notice-list {
+  padding: 0;
+  list-style: none;
+}
+
+// The connect dialog (HQ FORM-CONCEPT.md, "The connect dialog"): one row per
+// wallet, logo, name, button. The list is one grid, so the button column is
+// as wide as its widest label and every row button takes that width; a row
+// without a button keeps the same height.
+.connect-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+
+  > * {
+    margin: 0;
+  }
+}
+
+.connect-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap-sm);
+
+  > * {
+    margin: 0;
+  }
+}
+
+.connect-intro,
+.connect-heading,
+.connect-empty {
+  font-size: var(--form-text-small);
+}
+
+.connect-heading,
+.connect-empty {
+  color: var(--bs-secondary-color);
+}
+
+.connect-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) max-content;
+  column-gap: var(--form-gap-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: var(--connect-row-height);
+}
+
+.connect-logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.connect-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connect-action {
+  width: 100%;
+  min-width: var(--connect-action-min);
+}
+
+.connect-list-muted {
+  color: var(--bs-secondary-color);
+
+  .connect-logo {
+    opacity: 0.75;
+  }
+}

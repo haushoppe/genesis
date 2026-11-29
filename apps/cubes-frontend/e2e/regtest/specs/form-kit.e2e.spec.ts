@@ -6,7 +6,9 @@
  * Faked:  nothing
  * Proves: the form and the connect dialog as a visitor sees them, before a wallet, with a
  *         clean coin, with Details open and with the coin list open (HQ FORM-CONCEPT.md,
- *         "One family, one kit")
+ *         "One family, one kit"); in each state the checkout keeps one left edge, one right
+ *         edge and its two gaps, and the dialog's row buttons keep one width; and the check
+ *         turns red when one element is pushed 4 px off its line
  */
 import { test, expect, Browser, Page } from '@playwright/test';
 import { randomBytes } from '@noble/hashes/utils';
@@ -19,6 +21,7 @@ import {
   installContextErrorGuard,
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
+import { connectDialogViolations, formColumnViolations } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -28,6 +31,22 @@ import {
   RENDERABLE_SIDE_IDS,
   stateShots,
 } from '../regtest-helpers';
+
+/** The pieces of the checkout that start on the column's left edge, per state. */
+const LEFT_CLEAN = [
+  'mint-checkout-title', 'wallet-connected', 'mint-fee-label', 'mint-fee-bar', 'mint-fee-field',
+  'mint-found-funds', 'mint-cost-note', 'mint-advanced-summary', 'mint-btn', 'mint-cancel',
+];
+const LEFT_DETAILS = [...LEFT_CLEAN, 'mint-paid-from', 'mint-ledger', 'mint-reveal-weight'];
+const LEFT_PICKER = [...LEFT_DETAILS, 'mint-expert-details', 'mint-expert-row-*'];
+
+/** The pieces that end on its right edge: fields, the cost figure, the ledger, the cards, the button. */
+const RIGHT_CLEAN = ['mint-fee-bar', 'mint-fee-field', 'mint-cost-value', 'mint-btn'];
+const RIGHT_DETAILS = [...RIGHT_CLEAN, 'mint-ledger', 'mint-reveal-weight'];
+const RIGHT_PICKER = [...RIGHT_DETAILS, 'mint-expert-details', 'mint-expert-row-*'];
+
+/** The fee bar comes from the backend's fee estimate, so it is checked where it renders, not required. */
+const REQUIRED_CLEAN = LEFT_CLEAN.filter((id) => id !== 'mint-fee-bar');
 
 const COIN_BTC = 0.02;
 const COIN_SATS = 2_000_000;
@@ -68,6 +87,14 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   const dialog = page.locator('.modal-content');
   await expect(page.getByTestId('wallet-picker-list')).toBeVisible();
   await stateShots(page, dialog, 'connect-dialog');
+  expect(await connectDialogViolations(dialog)).toEqual([]);
+  // The check itself can fail: one row button 4 px wider is named.
+  await dialog.locator('.connect-action').first().evaluate((el: HTMLElement) => {
+    el.style.width = `${el.getBoundingClientRect().width + 4}px`;
+  });
+  expect(await connectDialogViolations(dialog)).toContainEqual(expect.stringContaining('not one width'));
+  await dialog.locator('.connect-action').first().evaluate((el: HTMLElement) => { el.style.width = ''; });
+  expect(await connectDialogViolations(dialog)).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
@@ -82,14 +109,35 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await expect(page.getByTestId('mint-total-cost')).toBeVisible();
   await expect(page.getByTestId('mint-btn')).toBeEnabled();
   await stateShots(page, checkout, 'form-clean');
+  const clean = { leftEdge: LEFT_CLEAN, rightEdge: RIGHT_CLEAN, required: REQUIRED_CLEAN };
+  expect(await formColumnViolations(checkout, clean)).toEqual([]);
+
+  // The check itself can fail, for each of its two rules: the cost line pushed
+  // 4 px off the left edge, and the fee rate pushed 4 px down from the section
+  // above it. Each is named, and the page is whole again afterwards.
+  const costLine = page.getByTestId('mint-found-funds');
+  await costLine.evaluate((el: HTMLElement) => { el.style.marginLeft = '4px'; });
+  expect(await formColumnViolations(checkout, clean)).toContainEqual(expect.stringContaining('mint-found-funds starts 4.0 px off the left edge'));
+  await costLine.evaluate((el: HTMLElement) => { el.style.marginLeft = ''; });
+  const fee = page.getByTestId('mint-fee');
+  await fee.evaluate((el: HTMLElement) => { el.style.marginTop = '4px'; });
+  expect(await formColumnViolations(checkout, clean)).toContainEqual(expect.stringMatching(/^section gap: .* and mint-fee,/));
+  await fee.evaluate((el: HTMLElement) => { el.style.marginTop = ''; });
+  expect(await formColumnViolations(checkout, clean)).toEqual([]);
 
   await openDetails(page, 'mint-advanced');
   await expect(page.getByTestId('mint-found-funds-source')).toBeVisible();
   await stateShots(page, page.getByTestId('mint-advanced'), 'form-details-open');
+  expect(await formColumnViolations(checkout, {
+    leftEdge: LEFT_DETAILS, rightEdge: RIGHT_DETAILS, required: [...REQUIRED_CLEAN, 'mint-paid-from', 'mint-ledger'],
+  })).toEqual([]);
 
   await page.getByTestId('mint-change-coin').click();
   await expect(page.locator('[data-testid^="mint-expert-row-"]').first()).toBeVisible();
   await stateShots(page, page.getByTestId('mint-expert-details'), 'picker-open');
+  expect(await formColumnViolations(checkout, {
+    leftEdge: LEFT_PICKER, rightEdge: RIGHT_PICKER, required: [...REQUIRED_CLEAN, 'mint-paid-from', 'mint-ledger', 'mint-expert-row-*'],
+  })).toEqual([]);
 
   errorGuard.assertClean();
   await context.close();

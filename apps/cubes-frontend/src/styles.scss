@@ -4,6 +4,7 @@
 @import "_adjust-bootstrap.scss";
 @import "_include-bootstrap.scss";
 @import "_form-control.scss";
+@import "_form.scss";
 
 body {
   font-family: "Yantramanav", sans-serif;
@@ -23,12 +24,11 @@ strong {
   font-weight: 700;
 }
 
+// One colour per title, as on the sister sites.
 h1, h2, h3, h4 {
   font-family: "Inter", sans-serif;
   font-weight: 700;
-  background: linear-gradient(to right, #dbdbdb, #5c5e62);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--bs-emphasis-color);
 }
 
 /* text-justify has been removed in Bootstrap 5 */

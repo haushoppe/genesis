@@ -1,0 +1,119 @@
+import { Locator } from '@playwright/test';
+
+/**
+ * The form kit's geometry (HQ FORM-CONCEPT.md, "Spacing, alignment, type"),
+ * measured in the page: what a reader sees as one left edge, one right edge and
+ * two gaps. Each function returns the violations as sentences naming the
+ * element, so a red lane says what moved and by how much; an empty list is the
+ * pass.
+ *
+ * Half a pixel of tolerance: layout positions are fractional, and the defects
+ * this is for (a stray margin, a utility padding, a component-local gap) move
+ * an element by whole pixels.
+ */
+const TOLERANCE_PX = 0.5;
+
+/**
+ * The checkout column: every piece named in `leftEdge` starts on the column's
+ * left content edge, every piece in `rightEdge` ends on its right content edge,
+ * the column's sections stand `--form-gap` apart and the parts of each section
+ * `--form-gap-sm` apart. Pieces that are not rendered in this state are
+ * skipped; the caller names the ones it expects with `required`.
+ */
+export async function formColumnViolations(
+  column: Locator,
+  pieces: { leftEdge: string[]; rightEdge: string[]; required: string[] },
+): Promise<string[]> {
+  return column.evaluate((root, p) => {
+    const tol = p.tol;
+    const out: string[] = [];
+    const cs = getComputedStyle(root);
+    const box = root.getBoundingClientRect();
+    const left = box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+    const right = box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+    const px = (v: string): number => {
+      const probe = document.createElement('div');
+      probe.style.width = v;
+      root.appendChild(probe);
+      const w = probe.getBoundingClientRect().width;
+      probe.remove();
+      return w;
+    };
+    const gap = px('var(--form-gap)');
+    const gapSm = px('var(--form-gap-sm)');
+    if (!(gap > 0) || !(gapSm > 0)) out.push(`the gap tokens do not resolve: --form-gap ${gap}px, --form-gap-sm ${gapSm}px`);
+
+    const shown = (el: Element): boolean => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+    const byId = (id: string): Element[] =>
+      [...root.querySelectorAll(id.endsWith('*') ? `[data-testid^="${id.slice(0, -1)}"]` : `[data-testid="${id}"]`)].filter(shown);
+
+    for (const id of p.required) {
+      if (byId(id).length === 0) out.push(`${id} is not on screen`);
+    }
+    for (const id of p.leftEdge) {
+      for (const el of byId(id)) {
+        const d = el.getBoundingClientRect().left - left;
+        if (Math.abs(d) > tol) out.push(`${id} starts ${d.toFixed(1)} px off the left edge`);
+      }
+    }
+    for (const id of p.rightEdge) {
+      for (const el of byId(id)) {
+        const d = el.getBoundingClientRect().right - right;
+        if (Math.abs(d) > tol) out.push(`${id} ends ${d.toFixed(1)} px off the right edge`);
+      }
+    }
+
+    // Consecutive rendered children of a flex column, measured edge to edge.
+    const gaps = (parent: Element, want: number, label: string): void => {
+      const kids = [...parent.children].filter(shown);
+      for (let i = 1; i < kids.length; i++) {
+        const d = kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom;
+        if (Math.abs(d - want) > tol) {
+          const name = (el: Element) => el.getAttribute('data-testid') ?? el.tagName.toLowerCase() + '.' + [...el.classList].join('.');
+          out.push(`${label}: ${d.toFixed(1)} px between ${name(kids[i - 1])} and ${name(kids[i])}, the token is ${want.toFixed(1)} px`);
+        }
+      }
+    };
+    gaps(root, gap, 'section gap');
+    for (const section of root.querySelectorAll('.form-section')) {
+      if (shown(section)) gaps(section, gapSm, 'gap inside a section');
+    }
+    return out;
+  }, { ...pieces, tol: TOLERANCE_PX });
+}
+
+/**
+ * The connect dialog: every row has one height, every row button one width
+ * (the widest label's) and one right edge, and every logo starts on the edge
+ * the intro line starts on.
+ */
+export async function connectDialogViolations(dialog: Locator): Promise<string[]> {
+  return dialog.evaluate((root, tol) => {
+    const out: string[] = [];
+    const rects = (sel: string) => [...root.querySelectorAll(sel)].map((el) => ({ el, r: el.getBoundingClientRect() }));
+    const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+
+    const actions = rects('.connect-action');
+    if (actions.length < 2) out.push(`${actions.length} row buttons, a dialog with one cannot show an equal width`);
+    const widths = actions.map((a) => a.r.width);
+    if (spread(widths) > tol) out.push(`row buttons are ${[...new Set(widths.map((w) => w.toFixed(1)))].join(' / ')} px wide, not one width`);
+    const rights = actions.map((a) => a.r.right);
+    if (spread(rights) > tol) out.push(`row buttons end at ${[...new Set(rights.map((x) => x.toFixed(1)))].join(' / ')} px, not on one edge`);
+
+    const rows = rects('.connect-row');
+    const heights = rows.map((a) => a.r.height);
+    if (spread(heights) > tol) out.push(`rows are ${[...new Set(heights.map((h) => h.toFixed(1)))].join(' / ')} px tall, not one height`);
+
+    const intro = root.querySelector('.connect-intro')?.getBoundingClientRect();
+    if (!intro) out.push('the intro line is not on screen');
+    for (const { el, r } of rects('.connect-logo')) {
+      if (intro && Math.abs(r.left - intro.left) > tol) {
+        out.push(`${el.closest('[data-testid]')?.getAttribute('data-testid') ?? 'a logo'} starts ${(r.left - intro.left).toFixed(1)} px off the intro's edge`);
+      }
+    }
+    return out;
+  }, TOLERANCE_PX);
+}

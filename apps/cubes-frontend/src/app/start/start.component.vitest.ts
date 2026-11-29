@@ -311,7 +311,7 @@ describe('StartComponent: watch-only mint wiring', () => {
     expect(c.selectedRow()).not.toBeNull();
 
     // No manual pick AND nothing safe to auto-pick (expert-required: the
-    // reader has to pick) → the row clears; the pre-connect estimate reappears.
+    // reader has to pick) → the row clears.
     setSnap({ selectedUtxo: null, fundingRecommendation: { status: 'expert-required', recommended: null, candidates: [fakeUtxo] } as unknown as InscribeSnapshot['fundingRecommendation'] });
     expect(c.selectedRow()).toBeNull();
   });

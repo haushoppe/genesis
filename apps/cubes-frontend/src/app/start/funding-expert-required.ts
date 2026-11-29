@@ -24,21 +24,21 @@ import { ExpertRequiredCause } from 'ordpool-sdk';
 @Component({
   selector: 'app-funding-expert-required',
   template: `
-    <div class="alert alert-warning py-2 px-3 small" role="alert"
+    <div class="alert alert-warning form-notice" role="alert"
          data-testid="mint-expert-required" [attr.data-cause]="cause()">
       @switch (cause()) {
         @case ('named-assets') {
-          <strong class="d-block">Every coin that can pay this carries assets</strong>
-          <p class="mb-1">Whichever you pick, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
-          <p class="mb-0 text-muted">Your wallet keeps coins and assets at one address.</p>
+          <strong>Every coin that can pay this carries assets</strong>
+          <p>Whichever you pick, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
+          <p class="form-muted">Your wallet keeps coins and assets at one address.</p>
         }
         @case ('unnamed-assets') {
-          <strong class="d-block">Every coin that can pay this carries assets the scan cannot name</strong>
-          <p class="mb-0">Whichever you pick, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
+          <strong>Every coin that can pay this carries assets the scan cannot name</strong>
+          <p>Whichever you pick, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
         }
         @case ('unknown-content') {
-          <p class="mb-1">What the coins that can pay this carry could not be checked, so no coin is picked for you.</p>
-          <button type="button" class="btn btn-link btn-sm p-0" data-testid="mint-expert-required-retry" (click)="retryScan.emit()">Try again</button>
+          <p>What the coins that can pay this carry could not be checked, so no coin is picked for you.</p>
+          <p><button type="button" class="form-link" data-testid="mint-expert-required-retry" (click)="retryScan.emit()">Try again</button></p>
         }
       }
     </div>

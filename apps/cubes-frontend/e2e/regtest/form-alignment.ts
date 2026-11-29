@@ -446,7 +446,8 @@ export interface LedgerFitReading {
  * The ledger with a rate (HQ FORM-CONCEPT.md, "Cost line"): every amount stays
  * whole, a sat amount on its label's first line, nothing runs past the column
  * or scrolls the page sideways; below 576 px each fiat amount stands under its
- * sat amount in the same cell, ends on its right edge and is set smaller.
+ * sat amount in the same cell, ends on its right edge and is set smaller, and
+ * from 576 px it stands in its own column on its label's first line.
  * Lines are read off the text (a Range), not the cell: a grid cell stretches to
  * its row, so beside a two-line label every cell is two lines tall while its
  * text is on one.
@@ -479,8 +480,12 @@ export async function ledgerFitReading(ledger: Locator): Promise<LedgerFitReadin
       if (lines[lines.length - 1] - lines[0] > half) out.push(`${name} breaks onto a second line`);
       // The fiat amount stands under its sat amount in the same cell,
       // right-aligned with it.
+      // Below 576 px `.ledger-amount` has a box of its own and holds the sat
+      // and fiat amounts stacked; from 576 px it takes no box and the fiat
+      // amount is a cell of its own column, read like any other amount.
       const amount = cell.closest('.ledger-amount');
-      if (cell.classList.contains('ledger-fiat') && amount) {
+      const stackedCell = amount !== null && getComputedStyle(amount).display !== 'contents';
+      if (cell.classList.contains('ledger-fiat') && amount && stackedCell) {
         const sat = amount.querySelector('.ledger-value:not(.ledger-fiat)');
         const satLines = sat ? textLines(sat) : [];
         if (!sat || satLines.length === 0 || !(lines[0] - satLines[satLines.length - 1] > half)) {

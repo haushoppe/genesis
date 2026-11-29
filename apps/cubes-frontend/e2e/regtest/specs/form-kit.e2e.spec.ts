@@ -35,7 +35,7 @@ import {
 /** The pieces of the checkout that start on the column's left edge, per state. */
 const LEFT_CLEAN = [
   'mint-checkout-title', 'wallet-connected', 'mint-fee-label', 'mint-fee-bar', 'mint-fee-field',
-  'mint-found-funds', 'mint-cost-note', 'mint-advanced-summary', 'mint-btn', 'mint-cancel',
+  'mint-found-funds', 'mint-advanced-summary', 'mint-btn', 'mint-cancel',
 ];
 const LEFT_DETAILS = [...LEFT_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-reveal-weight-bar', 'mint-reveal-weight'];
 const LEFT_PICKER = [...LEFT_DETAILS, 'mint-coin-list-title', 'mint-expert-details', 'mint-expert-row-*'];

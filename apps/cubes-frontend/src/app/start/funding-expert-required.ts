@@ -1,51 +1,56 @@
 import { Component, input, output } from '@angular/core';
-import { ExpertRequiredCause } from 'ordpool-sdk';
+import type { ExpertRequiredCause, FundingNoticeView } from 'ordpool-sdk';
 
 /**
- * The box over a blocked mint (`expert-required`), worded by WHY it is
- * blocked. The cause is the SDK's `expertRequiredCause`, the same fact an
- * agent's error message is built from, so a person and an agent are told the
- * same thing (HQ CLAUDE.md, "An agent gets the same answer and the same facts
- * as a person").
+ * The box over a blocked mint (`expert-required`). Every string in it is the
+ * SDK's `fundingNoticeView` for the coin the SDK recommends (HQ
+ * FORM-CONCEPT.md, "The funding states"): the heading, what the coin carries
+ * as its card names it, where it goes, and the wallet's address layout. The
+ * cause is the SDK's `expertRequiredCause`, the same fact an agent's error
+ * message is built from.
  *
- * It has the family notice's shape (HQ FORM-CONCEPT.md, "The funding
- * states"): a title and the one required sentence. The assets themselves are
- * named on the coin cards, and the list stands open above this box while the
- * mint is blocked, so the box offers no link to it.
- *
- * - `named-assets`: every covering coin carries assets the scan named, on a
- *   wallet that keeps ordinals and spending money on one address, which one
- *   muted line says.
- * - `unnamed-assets`: the scan says the coins carry something and cannot say
- *   what.
- * - `unknown-content`: the scan failed, nothing is known about the coins. The
- *   one action asks the scan again.
+ * Its actions: "Choose a coin", which brings the coin list (open while the
+ * mint is blocked) into view; and, when the content could not be checked,
+ * "Try again", which asks the scan again.
  */
 @Component({
   selector: 'app-funding-expert-required',
   template: `
     <div class="alert alert-warning form-notice" role="alert"
          data-testid="mint-expert-required" [attr.data-cause]="cause()">
-      @switch (cause()) {
-        @case ('named-assets') {
-          <strong>Every coin that can pay this carries assets</strong>
-          <p>Whichever you pick, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
-          <p class="form-muted">Your wallet keeps coins and assets at one address.</p>
-        }
-        @case ('unnamed-assets') {
-          <strong>Every coin that can pay this carries assets the scan cannot name</strong>
-          <p>Whichever you pick, they leave the coin and go to whoever this transaction pays, back to you as change, or to the miners.</p>
-        }
-        @case ('unknown-content') {
-          <p>What the coins that can pay this carry could not be checked, so no coin is picked for you.</p>
-          <p><button type="button" class="form-link" data-testid="mint-expert-required-retry" (click)="retryScan.emit()">Try again</button></p>
-        }
+      <strong data-testid="mint-expert-required-heading">{{ view().heading }}</strong>
+      @if (view().assetLines.length > 0) {
+        <ul class="form-notice-list">
+          @for (line of view().assetLines; track line.text) {
+            <li>
+              @if (line.href; as href) {
+                <a [href]="href" target="_blank" rel="noopener" [attr.title]="line.title">{{ line.text }}</a>
+              } @else {
+                <span [attr.title]="line.title">{{ line.text }}</span>
+              }
+            </li>
+          }
+        </ul>
       }
+      <p>{{ view().sentence }}</p>
+      @if (view().layoutLine; as layout) {
+        <p class="form-muted">{{ layout }}</p>
+      }
+      <p>
+        <button type="button" class="form-link" data-testid="mint-expert-required-choose" (click)="chooseCoin.emit()">Choose a coin</button>
+        @if (cause() === 'unknown-content') {
+          &ngsp;<button type="button" class="form-link" data-testid="mint-expert-required-retry" (click)="retryScan.emit()">Try again</button>
+        }
+      </p>
     </div>
   `,
 })
 export class FundingExpertRequired {
+  readonly view = input.required<FundingNoticeView>();
   readonly cause = input.required<ExpertRequiredCause>();
+
+  /** "Choose a coin": the page brings the coin list into view. */
+  readonly chooseCoin = output<void>();
 
   /** "Try again": the page asks the scan again for the coins it could not check. */
   readonly retryScan = output<void>();

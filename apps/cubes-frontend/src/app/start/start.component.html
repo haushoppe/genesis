@@ -160,7 +160,7 @@
        kit"): its sections sit at the large gap, their parts at the small one,
        every piece starts on the column's left edge, and the classes come from
        the form stylesheet (src/_form.scss). -->
-  <section class="form-column form-panel mt-4" data-testid="mint-checkout" aria-live="polite">
+  <section class="form-column mt-4" data-testid="mint-checkout" aria-live="polite">
     <div class="form-section">
       <div class="form-head">
         <h3 class="form-title" data-testid="mint-checkout-title">Checkout</h3>
@@ -280,79 +280,76 @@
                 </div>
               }
 
-              <!-- The breakdown, in sats and fiat (HQ FORM-CONCEPT.md, "Cost
-                   line"), all from the SDK's simulation and preview of this
-                   coin, then the size and the relay limit, and last the coin it
-                   is paid from with "Change", the one way into the coin list
-                   from a clean form. -->
-              @if (effectiveFundingUtxo() || revealVerdict()) {
+              <!-- The breakdown as ordpool.space lays it out (HQ FORM-CONCEPT.md,
+                   "Cost line"): one grid, label, sat, fiat, vB, every row on one
+                   line, the numbers right-aligned in their columns, all from the
+                   SDK's simulation and preview of this coin. The size sits in the
+                   vB column of the two transactions. Last, "Paid from" with
+                   "Change", the one way into the coin list from a clean form. -->
+              @if (effectiveFundingUtxo(); as sel) {
                 <div class="ledger" data-testid="mint-ledger">
                   @if (selectedRow(); as selRow) {
                     <span class="ledger-label" title="The network fee of the first transaction, which pays for the reveal">Commit</span>
-                    <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ money(selRow.simulation.commitFeeSats) }}</span>
+                    <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ sat(selRow.simulation.commitFeeSats) }}</span>
+                    <span class="ledger-value ledger-fiat"></span>
+                    <span class="ledger-value form-muted" data-testid="mint-found-funds-commit-vsize">{{ count(selRow.simulation.commitVsize) }}&nbsp;vB</span>
                     <!-- The reveal's network fee plus the tip to HAUS HOPPE, as
                          one cost of revealing the cube; only the tooltip names
                          the tip, there is no line of its own. -->
                     <span class="ledger-label" title="The network fee of the transaction that inscribes your cube, plus a tip to HAUS HOPPE.">Reveal</span>
-                    <span class="ledger-value" data-testid="mint-found-funds-reveal-fee">{{ money(revealCost(selRow)) }}</span>
+                    <span class="ledger-value" data-testid="mint-found-funds-reveal-fee">{{ sat(revealCost(selRow)) }}</span>
+                    <span class="ledger-value ledger-fiat"></span>
+                    <span class="ledger-value form-muted" data-testid="mint-found-funds-reveal-vsize">{{ count(selRow.simulation.revealVsize) }}&nbsp;vB</span>
                     @if (selRow.preview; as preview) {
                       <span class="ledger-label" title="The sats your cube lives on">Postage</span>
-                      <span class="ledger-value" data-testid="mint-found-funds-postage">{{ money(preview.postageSats) }}</span>
+                      <span class="ledger-value" data-testid="mint-found-funds-postage">{{ sat(preview.postageSats) }}</span>
+                      <span class="ledger-value ledger-fiat"></span>
+                      <span></span>
                       <!-- What comes back. When the leftover is below the
                            payment address's dust floor it goes to the miners
                            instead (the dust-cliff band), the one number here a
                            reader can act on: another coin avoids it. -->
-                      <span class="ledger-label">Change back to you</span>
                       @if (preview.changeSats !== null) {
-                        <span class="ledger-value" data-testid="mint-found-funds-change">{{ money(preview.changeSats) }}</span>
+                        <span class="ledger-label" title="Comes back to your payment address">Change back to you</span>
+                        <span class="ledger-value" data-testid="mint-found-funds-change">{{ sat(preview.changeSats) }}</span>
                       } @else {
-                        <span class="ledger-value form-muted" data-testid="mint-found-funds-dust-fold">none, {{ sat(preview.absorbedSubDustSats) }} was too small to keep and went to the miners</span>
+                        <span class="ledger-label" title="Too small to keep, so the miners take it">Below dust, to the miners</span>
+                        <span class="ledger-value" data-testid="mint-found-funds-dust-fold">{{ sat(preview.absorbedSubDustSats) }}</span>
                       }
+                      <span class="ledger-value ledger-fiat"></span>
+                      <span></span>
                     }
-                    <span class="ledger-label">Size</span>
-                    <span class="ledger-value" data-testid="mint-found-funds-vsize">commit&nbsp;{{ count(selRow.simulation.commitVsize) }}&nbsp;vB + reveal&nbsp;{{ count(selRow.simulation.revealVsize) }}&nbsp;vB</span>
                   }
 
-                  <!-- How much of the relay limit the reveal uses
-                       (MAX_STANDARD_TX_WEIGHT), from the SDK's verdict. Plain
-                       unless the SDK refuses the reveal as too heavy; then the
-                       reason stands above the button too. -->
-                  @if (revealVerdict(); as verdict) {
-                    <span class="ledger-label">Relay limit</span>
-                    <span class="ledger-value" data-testid="mint-reveal-weight" [class.text-danger]="verdict.tooHeavy">{{ count(verdict.revealWeight) }}&nbsp;of {{ count(verdict.limit) }}&nbsp;weight&nbsp;units</span>
-                    <div class="weight-bar ledger-wide" role="meter" aria-label="Reveal weight against the relay limit"
-                         data-testid="mint-reveal-weight-bar"
-                         [attr.aria-valuenow]="verdict.revealWeight" aria-valuemin="0" [attr.aria-valuemax]="verdict.limit">
-                      <div class="weight-bar-fill" [class.weight-bar-fill-over]="verdict.tooHeavy"
-                           [style.width.%]="weightShare(verdict)"></div>
-                    </div>
-                  }
-
-                  @if (effectiveFundingUtxo(); as sel) {
-                    <!-- Its own row across both columns, so the outpoint and
-                         "Change" have the ledger's width on one line rather than
-                         the value column, which the longest label narrows.
-                         &ngsp; is Angular's kept space: a plain one between
-                         two elements is dropped as whitespace-only. -->
-                    <div class="ledger-row ledger-wide">
-                      <span class="ledger-label" data-testid="mint-paid-from-label">Paid from</span>
-                      <span class="ledger-value ledger-nowrap" data-testid="mint-paid-from">
-                        <span class="ledger-id" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ short(sel.txid) }}:{{ sel.vout }}</span>&ngsp;<button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
-                      </span>
-                    </div>
-                  }
+                  <!-- Its own row across the columns, so the outpoint and
+                       "Change" have the ledger's width on one line.
+                       &ngsp; is Angular's kept space: a plain one between
+                       two elements is dropped as whitespace-only. -->
+                  <div class="ledger-row ledger-wide">
+                    <span class="ledger-label" data-testid="mint-paid-from-label">Paid from</span>
+                    <span class="ledger-value ledger-nowrap" data-testid="mint-paid-from">
+                      <span class="ledger-id" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ short(sel.txid) }}:{{ sel.vout }}</span>&ngsp;<button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
+                    </span>
+                  </div>
                 </div>
-              }
-
-              @if (effectiveFundingUtxo()) {
                 @if (pickHonoured()) {
                   <p class="form-small form-muted" data-testid="mint-picked-note">You picked this coin.</p>
-                } @else if (!fundingAssetNotice()) {
-                  <!-- Nothing to say about the coin when the notice below names
-                       what it carries: a second sentence about the same coin
-                       is a second notice. -->
-                  <p class="form-small form-muted">The recommended coin. It carries no inscription, rune, cat or rare sat.</p>
                 }
+              }
+
+              <!-- How much of the relay limit the reveal uses
+                   (MAX_STANDARD_TX_WEIGHT), from the SDK's verdict: a plain bar
+                   and under it one muted line, as on ordpool.space. The danger
+                   colour only when the SDK refuses the reveal as too heavy; then
+                   the reason stands above the button too. -->
+              @if (revealVerdict(); as verdict) {
+                <div class="weight-bar" role="meter" aria-label="Reveal weight against the relay limit"
+                     data-testid="mint-reveal-weight-bar"
+                     [attr.aria-valuenow]="verdict.revealWeight" aria-valuemin="0" [attr.aria-valuemax]="verdict.limit">
+                  <div class="weight-bar-fill" [class.weight-bar-fill-over]="verdict.tooHeavy"
+                       [style.width.%]="weightShare(verdict)"></div>
+                </div>
+                <p class="form-small form-muted" data-testid="mint-reveal-weight" [class.text-danger]="verdict.tooHeavy">Reveal {{ count(verdict.revealWeight) }}&nbsp;of {{ count(verdict.limit) }}&nbsp;weight&nbsp;units</p>
               }
             </div>
           </details>
@@ -425,7 +422,9 @@
            assets the scan could not name, or content the scan could not check.
            The same single box, directly above the disabled button. -->
       @if (fundingExpertCause(); as cause) {
-        <app-funding-expert-required [cause]="cause" (retryScan)="retryFailedScans()" />
+        @if (expertNoticeView(); as view) {
+          <app-funding-expert-required [view]="view" [cause]="cause" (chooseCoin)="openCoinList()" (retryScan)="retryFailedScans()" />
+        }
       }
 
       @if (mintState() === 'error' && mintError(); as errorMessage) {

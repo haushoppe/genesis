@@ -35,12 +35,6 @@
   font-size: var(--form-text-body);
 }
 
-.form-panel {
-  padding: var(--form-gap);
-  border: var(--bs-border-width) solid var(--bs-border-color);
-  background: var(--bs-tertiary-bg);
-}
-
 // One section; the small gap is the only space between its parts.
 .form-section {
   display: flex;
@@ -177,7 +171,9 @@
 // the last column ending on the right edge.
 .ledger {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  // Label, sat, fiat, vB. The label takes the slack so the numbers sit in
+  // their columns against the right edge; every cell stays on one line.
+  grid-template-columns: minmax(0, 1fr) max-content max-content max-content;
   column-gap: var(--form-gap-sm);
   row-gap: 0;
   font-size: var(--form-text-small);
@@ -191,6 +187,7 @@
 
 .ledger-value {
   text-align: right;
+  white-space: nowrap;
 }
 
 // A row across both columns: label on the left edge, value on the right.
@@ -221,7 +218,6 @@
 // only when the SDK refuses the reveal as too heavy.
 .weight-bar {
   height: 0.35rem;
-  margin-top: 0.25rem;
   background: var(--bs-secondary-bg);
   overflow: hidden;
 }

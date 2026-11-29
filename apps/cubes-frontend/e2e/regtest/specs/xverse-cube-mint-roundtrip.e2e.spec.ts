@@ -334,7 +334,9 @@ test('mint a cube via xverse: fill form → sign in wallet → broadcast → ord
   // from the SDK's simulation (the unit spec pins the values; this pins that
   // the page renders them).
   await expect(cubes.locator('[data-testid="mint-total-vsize"]')).toHaveText(/^\d{1,3}([ \u00a0]\d{3})*[ \u00a0]vB$/);
-  await expect(cubes.locator('[data-testid="mint-found-funds-vsize"]')).toHaveText(/^commit[ \u00a0]\d{1,3}([ \u00a0]\d{3})*[ \u00a0]vB \+ reveal[ \u00a0]\d{1,3}([ \u00a0]\d{3})*[ \u00a0]vB$/);
+  for (const part of ['commit', 'reveal']) {
+    await expect(cubes.locator(`[data-testid="mint-found-funds-${part}-vsize"]`)).toHaveText(/^\d{1,3}([ \u00a0]\d{3})*[ \u00a0]vB$/);
+  }
   // The reveal against the relay limit, from the SDK's verdict.
   await expect(cubes.locator('[data-testid="mint-reveal-weight"]')).toContainText(/\d{1,3}([ \u00a0]\d{3})*[ \u00a0]of 400[ \u00a0]000[ \u00a0]weight[ \u00a0]units/);
   // Connected with a clean coin: the checkout as it opens, then its summary.

@@ -37,7 +37,7 @@ const LEFT_CLEAN = [
   'mint-checkout-title', 'wallet-connected', 'mint-fee-label', 'mint-fee-bar', 'mint-fee-field',
   'mint-found-funds', 'mint-cost-note', 'mint-advanced-summary', 'mint-btn', 'mint-cancel',
 ];
-const LEFT_DETAILS = [...LEFT_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-reveal-weight-bar'];
+const LEFT_DETAILS = [...LEFT_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-reveal-weight-bar', 'mint-reveal-weight'];
 const LEFT_PICKER = [...LEFT_DETAILS, 'mint-coin-list-title', 'mint-expert-details', 'mint-expert-row-*'];
 
 /** The pieces that end on its right edge: fields, the cost figure, the ledger, the cards, the button. */
@@ -177,11 +177,18 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
       : 0;
     expect(source && change && overlap - Math.min(source.height, change.height) / 2, `Paid from at ${width} px is not one line`).toBeGreaterThan(0);
     expect(source && change && change.x - (source.x + source.width), `"Change" at ${width} px is not set apart from the outpoint`).toBeGreaterThan(0);
-    const spills = await page.getByTestId('mint-ledger').evaluate((ledger) =>
-      [...ledger.querySelectorAll('.ledger-value')]
-        .filter((cell) => cell.scrollWidth > cell.clientWidth + 0.5)
-        .map((cell) => `${cell.getAttribute('data-testid')}: ${cell.scrollWidth} > ${cell.clientWidth}`));
-    expect(spills, `ledger values wider than their cell at ${width} px`).toEqual([]);
+    // Every ledger row on one line, as on ordpool.space: no cell (label or
+    // value) wraps, and none is wider than its cell.
+    const cells = await page.getByTestId('mint-ledger').evaluate((ledger) =>
+      [...ledger.querySelectorAll('.ledger-label, .ledger-value')].flatMap((cell) => {
+        const name = cell.getAttribute('data-testid') ?? (cell.textContent ?? '').trim();
+        const lineHeight = parseFloat(getComputedStyle(cell).lineHeight);
+        const out: string[] = [];
+        if (cell.scrollWidth > cell.clientWidth + 0.5) out.push(`${name} is ${cell.scrollWidth} px in a ${cell.clientWidth} px cell`);
+        if (cell.getBoundingClientRect().height > lineHeight * 1.5) out.push(`${name} wraps onto a second line`);
+        return out;
+      }));
+    expect(cells, `ledger rows not on one line at ${width} px`).toEqual([]);
     expect(await numberBreaks(checkout), `a number broke from its unit at ${width} px`).toEqual([]);
     if (width === 390) {
       // The check itself can fail: a pair with a plain space in a column

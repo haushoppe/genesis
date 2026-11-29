@@ -673,6 +673,24 @@ export class StartComponent {
     );
   });
 
+  /**
+   * The box over a blocked mint, every string the SDK's `fundingNoticeView`
+   * for the coin it recommends: its bucket and assets as the scan reported
+   * them, so a coin of unchecked content reads as unchecked and one whose
+   * assets the scan could not name says so. Null unless the mint is blocked.
+   */
+  protected readonly expertNoticeView = computed<FundingNoticeView | null>(() => {
+    if (this.fundingPanel().kind !== 'warning') return null;
+    const rec = this.fundingRecommendation().recommended;
+    return fundingNoticeView(
+      rec ? { bucket: rec.bucket, assets: rec.assets } : { bucket: 'failed' },
+      {
+        runeEtchingTxid: this.runeEtchingTxid,
+        topology: this.oneAddressWallet() ? 'one-address-for-everything' : 'separate-payment-address',
+      },
+    );
+  });
+
   /** True when the SDK blocks the mint until the reader picks a coin. Surfaces the picker. */
   protected readonly fundingExpertRequired = computed(() => this.fundingPanel().kind === 'warning');
 

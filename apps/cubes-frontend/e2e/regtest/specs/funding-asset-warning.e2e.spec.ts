@@ -131,9 +131,12 @@ for (const asset of ASSETS) {
   // the address that pays. The page passes the SDK's cause through to the
   // warning, so a wrong or fixed cause shows the reader another reason.
   await expect(warning).toHaveAttribute('data-cause', 'named-assets');
-  await expect(warning).toContainText('Your wallet keeps coins and assets at one address.');
-  // It offers no link: the coin list already stands open above it, each card
-  // naming what its coin carries.
+  // The SDK's notice for the recommended coin (fundingNoticeView): its heading,
+  // and the line saying this wallet keeps everything at one address.
+  await expect(warning.getByTestId('mint-expert-required-heading')).toHaveText('This payment uses a coin that carries assets');
+  await expect(warning).toContainText(/at one address\./);
+  // Its action brings the coin list, which stands open above it, into view.
+  await expect(warning.getByTestId('mint-expert-required-choose')).toHaveText('Choose a coin');
 
   // BLOCKED. The whole point: an asset-bearing coin is never spent by default.
   await expect(page.locator('[data-testid="mint-btn"]')).toBeDisabled();

@@ -22,9 +22,10 @@ import {
   waitForUtxoAt,
   installContextErrorGuard,
   launchOfflineBrowser,
+  ordpoolPricesFixture,
 } from 'ordpool-sdk/e2e';
-import { FEE_TIER_LABELS, formatFiatAmount, formatSatAmount, LEDGER_LABELS } from 'ordpool-sdk';
-import { connectDialogViolations, costLineReading, feeStripReading, ledgerSum, formColumnViolations, ledgerSizeViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
+import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
+import { connectDialogViolations, costLineReading, feeStripReading, ledgerFitReading, ledgerSum, formColumnViolations, ledgerSizeViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
   CUBES_URL,
@@ -294,137 +295,8 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     const paid = await page.getByTestId('mint-paid-from').boundingBox();
     expect(ledger && paid && paid.x + paid.width - (ledger.x + ledger.width), `Paid from at ${width} px runs past the ledger's right edge`).toBeLessThanOrEqual(0.5);
   }
-  // A rate makes a fiat amount on every row. Below 576 px it stands under the
-  // sat amount in the same cell, right-aligned and small, so a wide one does
-  // not take room from the labels: every amount stays whole, the sat amount on
-  // its label's first line, and nothing runs past the column. Regtest has no
-  // rate, so the fiat cells are filled here with a wide figure.
-  const wideFiat = formatFiatAmount(1_993_704, 100_000_000, { currency: 'USD' });
-  expect(wideFiat).not.toBeNull();
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    const fit = await page.getByTestId('mint-ledger').evaluate((ledger, fiatText) => {
-      const restore: (() => void)[] = [];
-      ledger.classList.remove('ledger-no-fiat');
-      restore.push(() => ledger.classList.add('ledger-no-fiat'));
-      for (const cell of ledger.querySelectorAll<HTMLElement>('.ledger-fiat')) {
-        const text = cell.textContent;
-        cell.textContent = fiatText;
-        restore.push(() => { cell.textContent = text; });
-      }
-      const out: string[] = [];
-      const cells = [...ledger.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')];
-      // Lines are read off the text (a Range), not the cell: a grid cell
-      // stretches to its row, so beside a two-line label every cell is two
-      // lines tall while its text is on one.
-      const range = document.createRange();
-      const textLines = (cell: Element): number[] => {
-        range.selectNodeContents(cell);
-        const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top));
-        return [...new Set(tops)].sort((a, b) => a - b);
-      };
-      let wrapped = 0;
-      let stacked = 0;
-      for (const cell of cells) {
-        const name = cell.getAttribute('data-testid') ?? (cell.textContent ?? '').trim();
-        if (cell.getBoundingClientRect().width === 0) continue;
-        if (cell.scrollWidth > cell.clientWidth + 0.5) out.push(`${name} is ${cell.scrollWidth} px in a ${cell.clientWidth} px cell`);
-        const lines = textLines(cell);
-        // Glyphs of two sizes on one line (the outpoint beside "Change") sit a
-        // few px apart; a second line is a line height down.
-        const half = parseFloat(getComputedStyle(cell).lineHeight) / 2;
-        if (cell.classList.contains('ledger-label')) {
-          if (lines.length > 1 && lines[lines.length - 1] - lines[0] > half) wrapped++;
-          continue;
-        }
-        if (lines.length === 0) continue;
-        if (lines[lines.length - 1] - lines[0] > half) out.push(`${name} breaks onto a second line`);
-        // The fiat amount stands under its sat amount in the same cell,
-        // right-aligned with it.
-        const amount = cell.closest('.ledger-amount');
-        if (cell.classList.contains('ledger-fiat') && amount) {
-          const sat = amount.querySelector('.ledger-value:not(.ledger-fiat)');
-          const satLines = sat ? textLines(sat) : [];
-          if (!sat || satLines.length === 0 || !(lines[0] - satLines[satLines.length - 1] > half)) {
-            out.push(`${name} does not stand under its sat amount`);
-          } else {
-            range.selectNodeContents(sat);
-            const satRight = Math.max(...[...range.getClientRects()].map((r) => r.right));
-            range.selectNodeContents(cell);
-            const fiatRight = Math.max(...[...range.getClientRects()].map((r) => r.right));
-            const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
-            if (Math.abs(satRight - fiatRight) > 0.5) out.push(`${name} ends ${(satRight - fiatRight).toFixed(1)} px off its sat amount's right edge`);
-            else if (!(size(cell) < size(sat)) && !sat.classList.contains('ledger-sub')) out.push(`${name} is ${size(cell)} px, not smaller than its sat amount`);
-            else stacked++;
-          }
-          continue;
-        }
-        // On its label's first line: the nearest label before its cell in the row.
-        let label = (amount ?? cell).previousElementSibling;
-        while (label && !label.classList.contains('ledger-label')) label = label.previousElementSibling;
-        const labelTop = label ? textLines(label)[0] : undefined;
-        if (labelTop === undefined || Math.abs(labelTop - lines[0]) > half) out.push(`${name} does not stand on its label's first line`);
-      }
-      if (ledger.scrollWidth > ledger.clientWidth + 0.5) out.push(`the ledger is ${ledger.scrollWidth - ledger.clientWidth} px wider than the column`);
-      const overflow = document.documentElement.scrollWidth - window.innerWidth;
-      if (overflow > 0) out.push(`the page scrolls ${overflow} px sideways`);
-      restore.reverse().forEach((undo) => undo());
-      return { out, wrapped, stacked };
-    }, wideFiat ?? '');
-    expect(fit.out, `the ledger at ${width} px with a wide fiat figure`).toEqual([]);
-    // The probe is only evidence if the fiat amounts did stack, one under each
-    // sat amount of a main row (Commit, Reveal, the new cube, and Change or the
-    // leftover).
-    expect(fit.stacked, `fiat amounts under their sat amount at ${width} px`).toBeGreaterThanOrEqual(3);
-    // A picture of the stacked amounts, filled the same way and put back.
-    const ledgerLoc = page.getByTestId('mint-ledger');
-    await ledgerLoc.evaluate((ledger, fiatText) => {
-      ledger.classList.remove('ledger-no-fiat');
-      for (const cell of ledger.querySelectorAll<HTMLElement>('.ledger-fiat')) {
-        cell.dataset['text'] = cell.textContent ?? '';
-        cell.textContent = fiatText;
-      }
-    }, wideFiat ?? '');
-    await ledgerLoc.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${STATE_SHOTS}/form-ledger-wide-fiat-${width}.png` });
-    await ledgerLoc.evaluate((ledger) => {
-      ledger.classList.add('ledger-no-fiat');
-      for (const cell of ledger.querySelectorAll<HTMLElement>('.ledger-fiat')) {
-        cell.textContent = cell.dataset['text'] ?? '';
-        delete cell.dataset['text'];
-      }
-    });
-    console.log(`wide fiat at ${width} px: ${fit.stacked} stacked, ${fit.wrapped} labels on two lines`);
-  }
-  // The cost line with a rate and a large amount: regtest has no rate, so
-  // the price and its fiat half are filled with wide figures. Where the
-  // column does not hold the line it breaks between "You pay N sat", "($x)"
-  // and "M vB" only, each whole, the size on the right edge.
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    await costLine.evaluate((line, texts) => {
-      for (const [id, text] of Object.entries(texts)) {
-        const el = line.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-        if (!el) continue;
-        el.dataset['text'] = el.textContent ?? '';
-        el.textContent = text;
-      }
-    }, { 'mint-total-cost': formatSatAmount(199_370_400), 'mint-total-fiat': `(${wideFiat})` });
-    const reading = await costLineReading(costLine);
-    await costLine.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${STATE_SHOTS}/form-cost-line-wide-${width}.png` });
-    await costLine.evaluate((line) => {
-      for (const el of line.querySelectorAll<HTMLElement>('[data-text]')) {
-        el.textContent = el.dataset['text'] ?? '';
-        delete el.dataset['text'];
-      }
-    });
-    console.log(`cost line at ${width} px with a wide price: ${reading.lines} lines`);
-    expect(reading.violations, `the cost line at ${width} px with a wide price`).toEqual([]);
-    // The probe is only evidence if the line did have to break.
-    if (width === 320) expect(reading.lines, 'the wide cost line fits on one line at 320 px').toBeGreaterThan(1);
-  }
-  // At every width as rendered, the check holds too.
+  // The cost line as rendered here, sats only (the regtest backend has no
+  // rate), holds at every width; the next test renders it with a rate.
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
     expect((await costLineReading(costLine)).violations, `the cost line at ${width} px`).toEqual([]);
@@ -448,6 +320,107 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   expect(await formColumnViolations(checkout, {
     leftEdge: LEFT_PICKER, rightEdge: RIGHT_PICKER, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin', 'mint-coin-list-title', 'mint-expert-row-*'],
   })).toEqual([]);
+
+  errorGuard.assertClean();
+  await context.close();
+});
+
+/**
+ * The ledger cells that carry a fiat amount, by the test id of their sat cell.
+ * Change is there because the clean coin leaves change above the dust floor.
+ */
+const FIAT_CELLS = [
+  ['mint-found-funds-commit-fee', 'mint-found-funds-commit-fiat'],
+  ['mint-found-funds-reveal-fee', 'mint-found-funds-reveal-fiat'],
+  ['mint-found-funds-postage', 'mint-found-funds-postage-fiat'],
+  ['mint-found-funds-change', 'mint-found-funds-change-fiat'],
+] as const;
+
+/** A rate high enough that the change's fiat amount ($199,370,400.00) is wider than any label beside it. */
+const WIDE_USD_RATE = 10_000_000_000;
+
+/** The sats a cell shows ("1 540 sat" -> 1540). */
+async function satsIn(page: Page, testId: string): Promise<number> {
+  const text = (await page.getByTestId(testId).textContent()) ?? '';
+  const digits = text.replace(/\D/g, '');
+  if (!digits) throw new Error(`${testId} shows no sat amount: "${text}"`);
+  return Number(digits);
+}
+
+/** Opens the checkout with Details for the connected watch-only account, prices served by the route. */
+async function openCheckoutWithDetails(page: Page): Promise<void> {
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-testid="page-title"]')).toBeVisible();
+  await openDetails(page, 'configurator-advanced');
+  await fillCubeSides(page, RENDERABLE_SIDE_IDS);
+  await openMintCheckout(page);
+  await expect(page.getByTestId('mint-btn')).toBeEnabled();
+  await openDetails(page, 'mint-advanced');
+  await expect(page.getByTestId('mint-found-funds-source')).toBeVisible();
+}
+
+test('form-kit: with a BTC rate the fiat amounts render, and the cost line and the ledger hold at every width', async () => {
+  const account = makeWatchOnlyTestAccount({ seed: randomBytes(32) });
+  const address = account.addressAt(0);
+  await fundCommonSats(address, COIN_BTC);
+  await waitForUtxoAt(address, COIN_SATS);
+
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  // Fails the test on any console.error or uncaught exception from a page of this context.
+  const errorGuard = installContextErrorGuard(context);
+  const page: Page = await context.newPage();
+  // Regtest has no rate, so /api/v1/prices is answered with ordpool.space's
+  // own captured answer (ordpool-sdk's ordpoolPricesFixture), a fresh body
+  // per request. The rate is read once on load, so a new rate needs a reload.
+  let usdRate = ordpoolPricesFixture().body.USD;
+  await page.route('**/api/v1/prices', (route) => route.fulfill({ json: { ...ordpoolPricesFixture().body, USD: usdRate } }));
+
+  await page.goto(CUBES_URL, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-testid="page-title"]')).toBeVisible();
+  await connectWatchOnly(page, account.accountExtendedPublicKey);
+
+  // The captured rate: every fiat amount is the SDK's figure for its sats at
+  // that rate, on the cost line and in each ledger row.
+  await openCheckoutWithDetails(page);
+  const total = await satsIn(page, 'mint-total-cost');
+  await expect(page.getByTestId('mint-total-fiat')).toHaveText(`(${formatFiatAmount(total, usdRate, { currency: 'USD' })})`);
+  await expect(page.getByTestId('mint-ledger')).not.toHaveClass(/\bledger-no-fiat\b/);
+  for (const [satId, fiatId] of FIAT_CELLS) {
+    await expect(page.getByTestId(fiatId), fiatId).toHaveText(formatFiatAmount(await satsIn(page, satId), usdRate, { currency: 'USD' }) ?? '');
+  }
+
+  // A wide rate on a copy of the captured body: the ledger and the cost line
+  // as rendered, at each width. Below 576 px the fiat amounts stand under
+  // their sat amounts and the cost line breaks between its units.
+  usdRate = WIDE_USD_RATE;
+  await openCheckoutWithDetails(page);
+  const changeFiat = formatFiatAmount(await satsIn(page, 'mint-found-funds-change'), usdRate, { currency: 'USD' });
+  await expect(page.getByTestId('mint-found-funds-change-fiat')).toHaveText(changeFiat ?? '');
+  const ledger = page.getByTestId('mint-ledger');
+  const costLine = page.getByTestId('mint-found-funds');
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    const fit = await ledgerFitReading(ledger);
+    console.log(`wide rate at ${width} px: ${fit.stacked} fiat amounts stacked, ${fit.wrapped} labels on two lines`);
+    expect(fit.violations, `the ledger at ${width} px with a wide rate`).toEqual([]);
+    // Stacking is only evidence where it happens: one fiat amount under each
+    // sat amount of a main row (Commit, Reveal, the new cube, Change).
+    if (width < 576) expect(fit.stacked, `fiat amounts under their sat amount at ${width} px`).toBe(FIAT_CELLS.length);
+    else expect(fit.stacked, `fiat amounts in their own column at ${width} px`).toBe(0);
+    expect(await ledgerSizeViolations(ledger), `ledger sizes at ${width} px with a wide rate`).toEqual([]);
+    expect(await ledgerTextEdgeViolations(ledger), `ledger numbers at ${width} px with a wide rate`).toEqual([]);
+    const reading = await costLineReading(costLine);
+    console.log(`cost line at ${width} px with a wide rate: ${reading.lines} lines`);
+    expect(reading.violations, `the cost line at ${width} px with a wide rate`).toEqual([]);
+    // The cost line is only evidence at 320 px if it did have to break.
+    if (width === 320) expect(reading.lines, 'the cost line with a wide rate fits on one line at 320 px').toBeGreaterThan(1);
+    if (width < 1280) {
+      await ledger.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${STATE_SHOTS}/form-wide-rate-${width}.png` });
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await stateShots(page, page.getByTestId('mint-checkout'), 'form-wide-rate');
 
   errorGuard.assertClean();
   await context.close();

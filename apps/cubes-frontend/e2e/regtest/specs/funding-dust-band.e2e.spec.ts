@@ -13,6 +13,7 @@ import { randomBytes } from '@noble/hashes/utils';
 
 import {
   changeDustFloor,
+  formatFiatAmount,
   formatSatAmount,
   LEDGER_LABELS,
   getDummyKeypair,
@@ -31,6 +32,7 @@ import {
   waitForUtxoAt,
   installContextErrorGuard,
   launchOfflineBrowser,
+  ordpoolPricesFixture,
 } from 'ordpool-sdk/e2e';
 import {
   connectWatchOnly,
@@ -42,7 +44,7 @@ import {
   RENDERABLE_SIDE_IDS,
   stateShots,
 } from '../regtest-helpers';
-import { ledgerSizeViolations, ledgerSum, leftoverSubLineViolations } from '../form-alignment';
+import { ledgerFitReading, ledgerSizeViolations, ledgerSum, leftoverSubLineViolations } from '../form-alignment';
 
 /**
  * The THIRD funding state: a coin that can fund AND over-pays.
@@ -142,6 +144,11 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   // Fails the test on any console.error or uncaught exception from a page of this context.
   const errorGuard = installContextErrorGuard(context);
   const page: Page = await context.newPage();
+  // Regtest has no rate: /api/v1/prices answers with ordpool.space's own
+  // captured answer (ordpool-sdk's ordpoolPricesFixture), so the leftover row
+  // carries its fiat amount as it does in production.
+  const usdRate = ordpoolPricesFixture().body.USD;
+  await page.route('**/api/v1/prices', (route) => route.fulfill({ json: ordpoolPricesFixture().body }));
 
   await page.goto(CUBES_URL, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-testid="page-title"]')).toBeVisible();
@@ -197,6 +204,17 @@ test('funding-dust-band: a coin just above the requirement says it over-pays, an
   expect(await leftoverSubLineViolations(page)).toEqual([]);
   // The leftover is a sub-row in the small size, Commit and Reveal in body.
   expect(await ledgerSizeViolations(page.getByTestId('mint-ledger'))).toEqual([]);
+  // Its fiat amount is the SDK's figure for the folded sats at the rate, and
+  // on a phone it stands under the sat amount like every other row's.
+  await expect(page.getByTestId('mint-found-funds-dust-fold-fiat')).toHaveText(formatFiatAmount(folded, usdRate, { currency: 'USD' }) ?? '');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fit = await ledgerFitReading(page.getByTestId('mint-ledger'));
+  expect(fit.violations, 'the ledger with the leftover row at 390 px').toEqual([]);
+  // Commit, the leftover, Reveal and the new cube each carry a fiat amount.
+  expect(fit.stacked, 'fiat amounts under their sat amount at 390 px').toBe(4);
+  expect(await ledgerSizeViolations(page.getByTestId('mint-ledger')), 'ledger sizes at 390 px').toEqual([]);
+  // Back to the context's default viewport for the pictures below.
+  await page.setViewportSize({ width: 1280, height: 720 });
   const { parts, total } = await ledgerSum(page);
   expect(Object.values(parts).reduce((a, b) => a + b, 0), `${JSON.stringify(parts)} against You pay ${total}`).toBe(total);
   await stateShots(page, page.getByTestId('mint-ledger'), 'funding-dust-band-ledger');

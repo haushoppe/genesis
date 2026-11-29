@@ -432,3 +432,80 @@ export async function costLineReading(line: Locator): Promise<CostLineReading> {
     return { violations: out, lines };
   });
 }
+
+/** What the ledger looks like with its fiat amounts, at one width. */
+export interface LedgerFitReading {
+  violations: string[];
+  /** Labels on more than one line. */
+  wrapped: number;
+  /** Fiat amounts standing under their sat amount, right-aligned and smaller (below 576 px). */
+  stacked: number;
+}
+
+/**
+ * The ledger with a rate (HQ FORM-CONCEPT.md, "Cost line"): every amount stays
+ * whole, a sat amount on its label's first line, nothing runs past the column
+ * or scrolls the page sideways; below 576 px each fiat amount stands under its
+ * sat amount in the same cell, ends on its right edge and is set smaller.
+ * Lines are read off the text (a Range), not the cell: a grid cell stretches to
+ * its row, so beside a two-line label every cell is two lines tall while its
+ * text is on one.
+ */
+export async function ledgerFitReading(ledger: Locator): Promise<LedgerFitReading> {
+  return ledger.evaluate((root) => {
+    const out: string[] = [];
+    const cells = [...root.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')];
+    const range = document.createRange();
+    const textLines = (cell: Element): number[] => {
+      range.selectNodeContents(cell);
+      const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top));
+      return [...new Set(tops)].sort((a, b) => a - b);
+    };
+    let wrapped = 0;
+    let stacked = 0;
+    for (const cell of cells) {
+      const name = cell.getAttribute('data-testid') ?? (cell.textContent ?? '').trim();
+      if (cell.getBoundingClientRect().width === 0) continue;
+      if (cell.scrollWidth > cell.clientWidth + 0.5) out.push(`${name} is ${cell.scrollWidth} px in a ${cell.clientWidth} px cell`);
+      const lines = textLines(cell);
+      // Glyphs of two sizes on one line (the outpoint beside "Change") sit a
+      // few px apart; a second line is a line height down.
+      const half = parseFloat(getComputedStyle(cell).lineHeight) / 2;
+      if (cell.classList.contains('ledger-label')) {
+        if (lines.length > 1 && lines[lines.length - 1] - lines[0] > half) wrapped++;
+        continue;
+      }
+      if (lines.length === 0) continue;
+      if (lines[lines.length - 1] - lines[0] > half) out.push(`${name} breaks onto a second line`);
+      // The fiat amount stands under its sat amount in the same cell,
+      // right-aligned with it.
+      const amount = cell.closest('.ledger-amount');
+      if (cell.classList.contains('ledger-fiat') && amount) {
+        const sat = amount.querySelector('.ledger-value:not(.ledger-fiat)');
+        const satLines = sat ? textLines(sat) : [];
+        if (!sat || satLines.length === 0 || !(lines[0] - satLines[satLines.length - 1] > half)) {
+          out.push(`${name} does not stand under its sat amount`);
+        } else {
+          range.selectNodeContents(sat);
+          const satRight = Math.max(...[...range.getClientRects()].map((r) => r.right));
+          range.selectNodeContents(cell);
+          const fiatRight = Math.max(...[...range.getClientRects()].map((r) => r.right));
+          const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+          if (Math.abs(satRight - fiatRight) > 0.5) out.push(`${name} ends ${(satRight - fiatRight).toFixed(1)} px off its sat amount's right edge`);
+          else if (!(size(cell) < size(sat)) && !sat.classList.contains('ledger-sub')) out.push(`${name} is ${size(cell)} px, not smaller than its sat amount`);
+          else stacked++;
+        }
+        continue;
+      }
+      // On its label's first line: the nearest label before its cell in the row.
+      let label = (amount ?? cell).previousElementSibling;
+      while (label && !label.classList.contains('ledger-label')) label = label.previousElementSibling;
+      const labelTop = label ? textLines(label)[0] : undefined;
+      if (labelTop === undefined || Math.abs(labelTop - lines[0]) > half) out.push(`${name} does not stand on its label's first line`);
+    }
+    if (root.scrollWidth > root.clientWidth + 0.5) out.push(`the ledger is ${root.scrollWidth - root.clientWidth} px wider than the column`);
+    const overflow = document.documentElement.scrollWidth - window.innerWidth;
+    if (overflow > 0) out.push(`the page scrolls ${overflow} px sideways`);
+    return { violations: out, wrapped, stacked };
+  });
+}

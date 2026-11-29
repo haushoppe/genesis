@@ -82,6 +82,20 @@ const views: { name: string; bucket: UtxoScanBucket; view: CoinCardView }[] = [
     ),
   },
   {
+    // Not scanned yet and able to pay: pickable, with the card's "Check" button.
+    name: 'a coin that can pay and was not scanned',
+    bucket: 'unscanned',
+    view: coinCardView(
+      { txid: '56'.repeat(32), vout: 1, value: 40_000, bucket: 'unscanned', status: { confirmed: true } },
+      {
+        feeRate: 5,
+        recommendation: null,
+        pickedOutpoint: null,
+        fee: { txid: '56'.repeat(32), vout: 1, finalFeeSats: 750, vsize: 150, absorbedSubDustSats: 0 },
+      },
+    ),
+  },
+  {
     // Content that could not be checked: pickable, its content line says so.
     name: 'a coin whose content could not be checked',
     bucket: 'failed',
@@ -166,6 +180,8 @@ describe('CoinCard renders coinCardView verbatim', () => {
     expect(views.some((v) => v.view.feeLine === null)).toBe(true);
     expect(views.some((v) => v.view.scanAction?.label === 'Check')).toBe(true);
     expect(views.some((v) => v.view.scanAction?.label === 'Check again')).toBe(true);
+    // A coin that cannot pay offers no scan: a scan would not make it pickable.
+    expect(views.some((v) => v.view.disabledReason !== null && v.bucket === 'unscanned' && v.view.scanAction === null)).toBe(true);
     // A rune line carries the amount this coin holds, at divisibility 2 and 0,
     // and says so when the amount could not be read.
     const runeLines = views.flatMap((v) => v.view.contentLines.map((l) => l.text)).filter((t) => /^Rune\s/.test(t));

@@ -8,7 +8,8 @@
  *         clean coin, with Details open and with the coin list open (HQ FORM-CONCEPT.md,
  *         "One family, one kit"); in each state the checkout keeps one left edge, one right
  *         edge and its two gaps, and the dialog's row buttons keep one width; and the check
- *         turns red when one element is pushed 4 px off its line
+ *         turns red when one element is pushed 4 px off its line; the ledger's row labels are
+ *         the SDK's LEDGER_LABELS
  */
 import { test, expect, Browser, Page } from '@playwright/test';
 import { randomBytes } from '@noble/hashes/utils';
@@ -21,6 +22,7 @@ import {
   installContextErrorGuard,
   launchOfflineBrowser,
 } from 'ordpool-sdk/e2e';
+import { LEDGER_LABELS } from 'ordpool-sdk';
 import { connectDialogViolations, formColumnViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
@@ -162,6 +164,16 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   await openDetails(page, 'mint-advanced');
   await expect(page.getByTestId('mint-found-funds-source')).toBeVisible();
   await stateShots(page, page.getByTestId('mint-advanced'), 'form-details-open');
+  // The ledger names its rows with the SDK's labels, word for word, so cubes,
+  // cat21.space and ordpool.space call the same row the same thing. The clean
+  // coin leaves change above the dust floor, so the change row is the SDK's too.
+  await expect(page.getByTestId('mint-ledger').locator('.ledger-label')).toHaveText([
+    LEDGER_LABELS.commit,
+    LEDGER_LABELS.reveal,
+    LEDGER_LABELS.newAsset('cube'),
+    LEDGER_LABELS.change,
+    LEDGER_LABELS.paidFrom,
+  ]);
   // At phone width too, "Paid from" is one line (the outpoint and "Change"
   // share a baseline) and no ledger value runs out of its cell: the edge
   // checks measure boxes, and text spilling out of a box is not a box moving.

@@ -368,7 +368,7 @@ describe('the parts of the price add up to the coin, from the SDK preview', () =
     expect(component.totalSpendSats()).toBe(COIN.value - (preview.changeSats ?? 0));
 
     // The lines Details shows: Commit, Reveal (its network fee plus the tip to
-    // HAUS HOPPE) and Postage add up to the price, and with
+    // HAUS HOPPE) and the postage add up to the price, and with
     // the change to the coin.
     const row = component.selectedRow();
     expect(row).not.toBeNull();

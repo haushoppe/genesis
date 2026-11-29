@@ -26,6 +26,7 @@ import {
   InscribeSnapshot,
   InscribeUtxoSimulation,
   InscribeWalletContext,
+  LEDGER_LABELS,
   Network,
   RecommendedFees,
   SimulateInscribeFeesResult,
@@ -906,6 +907,10 @@ export class StartComponent {
   /** The coin list's small heading and its accessible group label, the SDK's. */
   protected readonly coinListTitle = COIN_LIST_TITLE;
   protected readonly coinListAriaLabel = COIN_LIST_ARIA_LABEL;
+
+  /** The Details ledger's row labels, the SDK's, so every family form names a row the same way. */
+  protected readonly ledgerLabels = LEDGER_LABELS;
+  protected readonly newCubeLabel = LEDGER_LABELS.newAsset('cube');
 
   /**
    * The size of commit plus reveal for the coin this mint spends, in vB, as

@@ -287,19 +287,19 @@
               @if (effectiveFundingUtxo(); as sel) {
                 <div class="ledger" data-testid="mint-ledger">
                   @if (selectedRow(); as selRow) {
-                    <span class="ledger-label" title="The network fee of the first transaction, which pays for the reveal">Commit</span>
+                    <span class="ledger-label" title="The network fee of the first transaction, which pays for the reveal">{{ ledgerLabels.commit }}</span>
                     <span class="ledger-value" data-testid="mint-found-funds-commit-fee">{{ sat(selRow.simulation.commitFeeSats) }}</span>
                     <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-commit-fiat">{{ fiat(selRow.simulation.commitFeeSats) }}</span>
                     <span class="ledger-value ledger-vb form-muted" data-testid="mint-found-funds-commit-vsize">{{ count(selRow.simulation.commitVsize) }}&nbsp;vB</span>
                     <!-- The reveal's network fee plus the tip to HAUS HOPPE, as
                          one cost of revealing the cube; only the tooltip names
                          the tip, there is no line of its own. -->
-                    <span class="ledger-label" title="The network fee of the transaction that inscribes your cube, plus a tip to HAUS HOPPE.">Reveal</span>
+                    <span class="ledger-label" title="The network fee of the transaction that inscribes your cube, plus a tip to HAUS HOPPE.">{{ ledgerLabels.reveal }}</span>
                     <span class="ledger-value" data-testid="mint-found-funds-reveal-fee">{{ sat(revealCost(selRow)) }}</span>
                     <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-reveal-fiat">{{ fiat(revealCost(selRow)) }}</span>
                     <span class="ledger-value ledger-vb form-muted" data-testid="mint-found-funds-reveal-vsize">{{ count(selRow.simulation.revealVsize) }}&nbsp;vB</span>
                     @if (selRow.preview; as preview) {
-                      <span class="ledger-label" title="The sats your cube lives on">Postage</span>
+                      <span class="ledger-label" title="The sats your cube lives on" data-testid="mint-new-asset-label">{{ newCubeLabel }}</span>
                       <span class="ledger-value" data-testid="mint-found-funds-postage">{{ sat(preview.postageSats) }}</span>
                       <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-postage-fiat">{{ fiat(preview.postageSats) }}</span>
                       <span class="ledger-vb"></span>
@@ -308,7 +308,7 @@
                            instead (the dust-cliff band), the one number here a
                            reader can act on: another coin avoids it. -->
                       @if (preview.changeSats !== null) {
-                        <span class="ledger-label" title="Comes back to your payment address">Change back to you</span>
+                        <span class="ledger-label" title="Comes back to your payment address" data-testid="mint-change-label">{{ ledgerLabels.change }}</span>
                         <span class="ledger-value" data-testid="mint-found-funds-change">{{ sat(preview.changeSats) }}</span>
                         <span class="ledger-value ledger-fiat form-muted" data-testid="mint-found-funds-change-fiat">{{ fiat(preview.changeSats) }}</span>
                       } @else {
@@ -325,7 +325,7 @@
                        &ngsp; is Angular's kept space: a plain one between
                        two elements is dropped as whitespace-only. -->
                   <div class="ledger-row ledger-wide">
-                    <span class="ledger-label" data-testid="mint-paid-from-label">Paid from</span>
+                    <span class="ledger-label" data-testid="mint-paid-from-label">{{ ledgerLabels.paidFrom }}</span>
                     <span class="ledger-value ledger-nowrap" data-testid="mint-paid-from">
                       <span class="ledger-id" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ short(sel.txid) }}:{{ sel.vout }}</span>&ngsp;<button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
                     </span>

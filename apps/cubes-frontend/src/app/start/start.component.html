@@ -352,7 +352,7 @@
                   <div class="ledger-row ledger-wide">
                     <span class="ledger-label" data-testid="mint-paid-from-label">{{ ledgerLabels.paidFrom }}</span>
                     <span class="ledger-value ledger-nowrap" data-testid="mint-paid-from">
-                      <span class="ledger-id" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ short(sel.txid) }}:{{ sel.vout }}</span>&ngsp;<button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">{{ costLineLabels.changeCoin }}</button>
+                      <span class="form-id" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ short(sel.txid) }}:{{ sel.vout }}</span>&ngsp;<button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">{{ costLineLabels.changeCoin }}</button>
                     </span>
                   </div>
                 </div>
@@ -425,9 +425,9 @@
             @for (line of notice.assetLines; track line.text) {
               <li>
                 @if (line.href; as href) {
-                  <a [href]="href" target="_blank" rel="noopener" data-testid="mint-asset-notice-item" [attr.title]="line.title">{{ line.text }}</a>
+                  <a [href]="href" target="_blank" rel="noopener" data-testid="mint-asset-notice-item" [attr.title]="line.title"><app-asset-line-text [line]="line" /></a>
                 } @else {
-                  <span data-testid="mint-asset-notice-item" [attr.title]="line.title">{{ line.text }}</span>
+                  <span data-testid="mint-asset-notice-item" [attr.title]="line.title"><app-asset-line-text [line]="line" /></span>
                 }
               </li>
             }

@@ -8,7 +8,7 @@
  *         keeps the mint button disabled, shows the named-assets warning and a coin picker
  *         naming the seeded asset, and enables only after an explicit pick
  */
-import { test, expect, Browser, Page } from '@playwright/test';
+import { test, expect, Browser, Locator, Page } from '@playwright/test';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { randomBytes } from '@noble/hashes/utils';
@@ -88,6 +88,9 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await browser?.close();
 });
+
+/** The computed font family of one element: the identifier face ends in the generic `monospace`. */
+const faceOf = (el: Locator): Promise<string> => el.evaluate((node) => getComputedStyle(node).fontFamily);
 
 for (const asset of ASSETS) {
   test(`funding-warning: a one-address wallet whose only coin carries ${asset} is BLOCKED and told why`, async () => {
@@ -225,6 +228,13 @@ for (const asset of ASSETS) {
     // shortenIdentifier), the full id in title.
     await expect(picker).toContainText(`Inscription ${shortenIdentifier(dirty.assetId)}`);
     await expect(picker.locator(`[title="${dirty.assetId}"]`)).toHaveCount(1);
+    // The id is what a person compares character by character, so it stands
+    // in the monospace face; "Inscription" before it stays in the text face.
+    const line = picker.locator(`[title="${dirty.assetId}"]`);
+    const id = line.locator('[data-role="asset-id"]');
+    await expect(id).toHaveText(shortenIdentifier(dirty.assetId));
+    expect(await faceOf(id), 'the inscription id on its coin card').toMatch(/monospace$/);
+    expect(await faceOf(line), 'the words of the asset line').not.toMatch(/monospace$/);
   }
 
   // THE FEE LINE. Per-coin cost is a consequence of picking that coin exactly
@@ -238,6 +248,7 @@ for (const asset of ASSETS) {
     const outpointLine = page.locator('[data-testid^="mint-row-outpoint-"]').first();
     await expect(outpointLine).toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
     await expect(outpointLine).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
+    expect(await faceOf(outpointLine.locator('.form-id')), 'the outpoint on its coin card').toMatch(/monospace$/);
   }
 
   // The EXPERT state: the reader overrides the block by picking the coin the
@@ -254,6 +265,10 @@ for (const asset of ASSETS) {
     const paidFrom = page.locator('[data-testid="mint-found-funds-source"]');
     await expect(paidFrom).toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
     await expect(paidFrom).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
+    // The notice names the inscription as its card does, the id in the monospace face.
+    const noticeId = page.locator('[data-testid="mint-asset-notice-item"] [data-role="asset-id"]');
+    await expect(noticeId).toHaveText(shortenIdentifier(dirty.assetId));
+    expect(await faceOf(noticeId), 'the inscription id in the notice').toMatch(/monospace$/);
     fs.mkdirSync(STATE_SHOTS, { recursive: true });
     await page.locator('[data-testid="mint-checkout"]').screenshot({
       path: path.resolve(STATE_SHOTS, 'funding-expert-picked.png'),

@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { AssetLineText } from './asset-line-text';
 import type { CoinCardView, UtxoScanBucket } from 'ordpool-sdk';
 
 /**
@@ -12,6 +13,7 @@ import type { CoinCardView, UtxoScanBucket } from 'ordpool-sdk';
  */
 @Component({
   selector: 'app-coin-card',
+  imports: [AssetLineText],
   template: `
     <label class="coin-card"
            [class.coin-card-off]="view().disabledReason !== null"
@@ -33,14 +35,14 @@ import type { CoinCardView, UtxoScanBucket } from 'ordpool-sdk';
         @if (view().feeLine; as fee) {
           <span class="coin-card-meta" data-role="fee" [attr.data-testid]="'mint-row-fee-' + index()">{{ fee }}</span>
         }
-        <span class="coin-card-meta" data-role="outpoint" [attr.data-testid]="'mint-row-outpoint-' + index()" [title]="view().outpointTitle">{{ view().outpointLine }}</span>
+        <span class="coin-card-meta" data-role="outpoint" [attr.data-testid]="'mint-row-outpoint-' + index()" [title]="view().outpointTitle"><span class="form-id">{{ view().outpointLine }}</span></span>
         <span class="coin-card-meta" [attr.data-testid]="'mint-expert-assets-' + index()">
           @for (line of view().contentLines; track line.text) {
             <span data-role="content" [class.coin-card-asset]="bucket() === 'assets'">
               @if (line.href; as href) {
-                <a [href]="href" target="_blank" rel="noopener" [attr.title]="line.title">{{ line.text }}</a>
+                <a [href]="href" target="_blank" rel="noopener" [attr.title]="line.title"><app-asset-line-text [line]="line" /></a>
               } @else {
-                <span [attr.title]="line.title">{{ line.text }}</span>
+                <span [attr.title]="line.title"><app-asset-line-text [line]="line" /></span>
               }
             </span>
           }

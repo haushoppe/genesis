@@ -70,6 +70,7 @@ import {
   Network,
   notIndexedOutputFixture,
   OutputFixture,
+  shortenIdentifier,
   toScureNetwork,
   TxnOutput,
   UtxoContentScanner,
@@ -81,6 +82,7 @@ import { Transaction } from '@scure/btc-signer';
 
 import { environment } from '../../environments/environment';
 import { bitcoinNetwork, cat21Config } from '../shared/sdk-tokens';
+import { AssetLineText } from './asset-line-text';
 import { FundingExpertRequired } from './funding-expert-required';
 import { SideImageProbeService } from './side-image-probe.service';
 import { StartComponent } from './start.component';
@@ -269,6 +271,7 @@ describe('expert-required: the warning names its cause, and Mint stays disabled'
     // the signal.
     Input({ isSignal: true, alias: 'cause', required: true } as never)(FundingExpertRequired.prototype, 'cause');
     Input({ isSignal: true, alias: 'view', required: true } as never)(FundingExpertRequired.prototype, 'view');
+    Input({ isSignal: true, alias: 'line', required: true } as never)(AssetLineText.prototype, 'line');
   });
 
   afterEach(() => {
@@ -298,9 +301,12 @@ describe('expert-required: the warning names its cause, and Mint stays disabled'
     });
 
     it('the warning names the coin\'s assets and the shared address, and offers Choose a coin', () => {
-      expectWarning(component, 'named-assets');
+      const rendered = expectWarning(component, 'named-assets');
       // The assets of the coin the SDK recommends, by their full id.
       expect(component.expertNoticeView()?.assetLines.map((l) => l.title)).toEqual([`${'a'.repeat(64)}i0`]);
+      // The id stands in its own element, the identifier face, as the SDK shortens it.
+      expect([...rendered.el.querySelectorAll('[data-role="asset-id"]')].map((el) => el.textContent))
+        .toEqual([shortenIdentifier(`${'a'.repeat(64)}i0`)]);
       expect(component.expertNoticeView()?.layoutLine).toBeDefined();
     });
   });

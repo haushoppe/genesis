@@ -243,9 +243,10 @@
   white-space: nowrap;
 }
 
-// An identifier in the ledger: the monospace face, which runs larger at the
-// same font size, brought to the width of the text around it.
-.ledger-id {
+// An identifier (an inscription id, an outpoint), the thing a person compares
+// character by character: the monospace face, which runs larger at the same
+// font size, brought to the width of the text around it.
+.form-id {
   font-family: var(--bs-font-monospace);
   font-size: 0.85em;
 }

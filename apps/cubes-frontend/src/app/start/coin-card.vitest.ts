@@ -18,6 +18,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CoinCardView, coinCardView, UtxoScanBucket } from 'ordpool-sdk';
 
+import { AssetLineText } from './asset-line-text';
 import { CoinCard } from './coin-card';
 
 const INSCRIPTION = `${'ab'.repeat(32)}i0`;
@@ -133,6 +134,7 @@ describe('CoinCard renders coinCardView verbatim', () => {
     for (const name of ['view', 'index', 'bucket']) {
       Input({ isSignal: true, alias: name, required: true } as never)(CoinCard.prototype, name);
     }
+    Input({ isSignal: true, alias: 'line', required: true } as never)(AssetLineText.prototype, 'line');
   });
 
   for (const { name, bucket, view } of views) {
@@ -147,15 +149,30 @@ describe('CoinCard renders coinCardView verbatim', () => {
       expect(text(outpointLine)).toBe(view.outpointLine);
       expect(outpointLine?.getAttribute('title')).toBe(view.outpointTitle);
 
+      // A line reads as its `text`; an identifier in it stands in its own
+      // element (the identifier face) holding the SDK's `parts.short`, after
+      // the words of `parts.label`. A cat number is a name and has none.
       const lines = [...root.querySelectorAll('[data-role="content"]')].map((line) => {
         const target = line.querySelector('a, span');
+        const id = target?.querySelector('[data-role="asset-id"]') ?? null;
+        const words = target?.cloneNode(true) as Element | undefined;
+        words?.querySelector('[data-role="asset-id"]')?.remove();
         return {
           text: text(target),
           title: target?.getAttribute('title') ?? null,
           href: target?.tagName === 'A' ? target.getAttribute('href') : null,
+          words: text(words ?? null),
+          identifier: text(id),
         };
       });
-      expect(lines).toEqual(view.contentLines);
+      expect(lines).toEqual(view.contentLines.map((line) => ({
+        text: line.text,
+        title: line.title,
+        href: line.href,
+        words: line.parts?.label ?? line.text,
+        identifier: line.parts?.short ?? null,
+      })));
+      expect(view.contentLines.some((line) => line.parts?.short)).toBe(name === 'a best-fit coin carrying assets');
 
       expect(text(root.querySelector('[data-role="disabled-reason"]'))).toBe(view.disabledReason);
       expect([...root.querySelectorAll('[data-role="note"]')].map(text)).toEqual(view.statusNotes);

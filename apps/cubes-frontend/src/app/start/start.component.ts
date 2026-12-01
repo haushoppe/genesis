@@ -65,6 +65,7 @@ import { CubesDataService } from '../services/cubes-data/cubes-data.service';
 import { cubeListQueryParams, CubeSort, toCubePage, toCubeSort } from '../services/cubes-data/cube-order';
 import { CubeSuggestionService } from '../services/cubes-data/cube-suggestion.service';
 import { allSidesFilled, pickSides, SIDE_KEYS, SideValues, suggestionMayReplace } from './suggestion-replaces';
+import { AssetLineText } from './asset-line-text';
 import { CoinCard } from './coin-card';
 import { FundingDroppedSelection } from './funding-dropped-selection';
 import { FundingExpertRequired } from './funding-expert-required';
@@ -208,6 +209,7 @@ function scanForUtxo(
   templateUrl: './start.component.html',
   styleUrl: './start.component.scss',
   imports: [
+    AssetLineText,
     InscriptionListItemComponent,
     CubePreviewComponent,
     CubePreviewTitleComponent,

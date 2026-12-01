@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { AssetLineText } from './asset-line-text';
 import type { ExpertRequiredCause, FundingNoticeView } from 'ordpool-sdk';
 
 /**
@@ -16,6 +17,7 @@ import type { ExpertRequiredCause, FundingNoticeView } from 'ordpool-sdk';
  */
 @Component({
   selector: 'app-funding-expert-required',
+  imports: [AssetLineText],
   template: `
     <div class="alert alert-warning form-notice" role="alert"
          data-testid="mint-expert-required" [attr.data-cause]="cause()">
@@ -25,9 +27,9 @@ import type { ExpertRequiredCause, FundingNoticeView } from 'ordpool-sdk';
           @for (line of view().assetLines; track line.text) {
             <li>
               @if (line.href; as href) {
-                <a [href]="href" target="_blank" rel="noopener" [attr.title]="line.title">{{ line.text }}</a>
+                <a [href]="href" target="_blank" rel="noopener" [attr.title]="line.title"><app-asset-line-text [line]="line" /></a>
               } @else {
-                <span [attr.title]="line.title">{{ line.text }}</span>
+                <span [attr.title]="line.title"><app-asset-line-text [line]="line" /></span>
               }
             </li>
           }

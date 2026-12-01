@@ -492,11 +492,12 @@ describe('the funding notice describes the coin that will be spent', () => {
       // behind a notice, which is where the reader has to recognise the cat.
       expect(component.fundingAssetNotice()).toBe(true);
       expect(component.effectiveFundingUtxo()).toMatchObject({ txid: SMALL.txid, vout: SMALL.vout });
-      const catFour = { text: 'Cat\u00a0#4242', title: CAT_SMALL, href: 'https://cat21.space/cat/4242' };
+      // A cat number is a name: the line has no identifier part.
+      const catFour = { text: 'Cat\u00a0#4242', title: CAT_SMALL, href: 'https://cat21.space/cat/4242', parts: { label: 'Cat\u00a0#4242', id: null, short: null } };
       expect(component.noticeView()?.assetLines).toEqual([catFour]);
       expect(pickerRowFor(component, SMALL)).toEqual([catFour]);
       // Cat #0 is a number too.
-      expect(pickerRowFor(component, BIG)).toEqual([{ text: 'Cat\u00a0#0', title: CAT_BIG, href: 'https://cat21.space/cat/0' }]);
+      expect(pickerRowFor(component, BIG)).toEqual([{ text: 'Cat\u00a0#0', title: CAT_BIG, href: 'https://cat21.space/cat/0', parts: { label: 'Cat\u00a0#0', id: null, short: null } }]);
     });
 
     it('without it, the cat is still listed, the way it reads without a number', async () => {
@@ -512,7 +513,7 @@ describe('the funding notice describes the coin that will be spent', () => {
       expect(component.fundingAssetNotice()).toBe(true);
       // catOutputFixture's cats ride the first sat of its range. The notice
       // and the picker row read two sources and show the same link.
-      const unnumbered = { text: `Cat ${shortenIdentifier(CAT_SMALL)}`, title: CAT_SMALL, href: 'https://cat21.space/sat/1002000000001' };
+      const unnumbered = { text: `Cat ${shortenIdentifier(CAT_SMALL)}`, title: CAT_SMALL, href: 'https://cat21.space/sat/1002000000001', parts: { label: 'Cat', id: CAT_SMALL, short: shortenIdentifier(CAT_SMALL) } };
       expect(component.noticeView()?.assetLines).toEqual([unnumbered]);
       expect(pickerRowFor(component, SMALL)).toEqual([unnumbered]);
     });

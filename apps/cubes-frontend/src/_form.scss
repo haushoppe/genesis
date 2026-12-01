@@ -238,17 +238,25 @@
   }
 }
 
-// A value that stays on one line: "Paid from" is the outpoint and "Change".
-.ledger-nowrap {
-  white-space: nowrap;
+// "Paid from" (HQ FORM-CONCEPT.md, "One left edge"): the outpoint and
+// "Change", each whole, right-aligned. Where the row cannot hold label and
+// pair, the pair wraps under the label as one unit (`.ledger-wide`); where
+// the column cannot hold the pair, "Change" breaks under the outpoint at the
+// space between them. No breakpoint: the wraps follow the widths.
+.ledger-paid-from {
+  white-space: normal;
+  text-align: right;
+
+  > * {
+    white-space: nowrap;
+  }
 }
 
-// An identifier (an inscription id, an outpoint), the thing a person compares
-// character by character: the monospace face, which runs larger at the same
-// font size, brought to the width of the text around it.
+// An identifier (an inscription id, an outpoint, an address, a txid), the
+// thing a person compares character by character: the monospace face at the
+// size of the text around it, no size of its own (HQ FORM-CONCEPT.md).
 .form-id {
   font-family: var(--bs-font-monospace);
-  font-size: 0.85em;
 }
 
 // Without a live rate there is no fiat column: an empty column keeps its gap,
@@ -295,6 +303,14 @@
 .ledger-wide {
   grid-column: 1 / -1;
   font-size: var(--form-text-small);
+  flex-wrap: wrap;
+
+  // Wrapped under the label, the value stays on the right edge and never
+  // grows past the column, so its own content wraps instead.
+  > .ledger-value {
+    margin-left: auto;
+    max-width: 100%;
+  }
 }
 
 // How much of the relay limit the reveal uses. A plain bar; the danger colour

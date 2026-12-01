@@ -248,7 +248,9 @@ for (const asset of ASSETS) {
     const outpointLine = page.locator('[data-testid^="mint-row-outpoint-"]').first();
     await expect(outpointLine).toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
     await expect(outpointLine).toHaveAttribute('title', /^[0-9a-f]{64}:\d+$/);
-    expect(await faceOf(outpointLine.locator('.form-id')), 'the outpoint on its coin card').toMatch(/monospace$/);
+    const outpointId = outpointLine.locator('.form-id');
+    await expect(outpointId, 'the outpoint on its coin card stands in the identifier face').toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
+    expect(await faceOf(outpointId), 'the outpoint on its coin card').toMatch(/monospace$/);
   }
 
   // The EXPERT state: the reader overrides the block by picking the coin the

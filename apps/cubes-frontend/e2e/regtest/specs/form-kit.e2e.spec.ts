@@ -235,9 +235,9 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     LEDGER_LABELS.change,
     LEDGER_LABELS.paidFrom,
   ]);
-  // At phone width too, "Paid from" is one line (the outpoint and "Change"
-  // share a baseline) and no ledger value runs out of its cell: the edge
-  // checks measure boxes, and text spilling out of a box is not a box moving.
+  // "Paid from" takes one of the layouts HQ FORM-CONCEPT.md allows ("One left
+  // edge"), and no ledger value runs out of its cell: the edge checks measure
+  // boxes, and text spilling out of a box is not a box moving.
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
     // No sideways scroll, and the ledger's box stands on the column's edges.
@@ -246,19 +246,17 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     const ledgerBox = await page.getByTestId('mint-ledger').boundingBox();
     expect(column && ledgerBox && Math.abs(ledgerBox.x - column.x), `the ledger's left edge at ${width} px`).toBeLessThanOrEqual(0.5);
     expect(column && ledgerBox && Math.abs(ledgerBox.x + ledgerBox.width - (column.x + column.width)), `the ledger's right edge at ${width} px`).toBeLessThanOrEqual(0.5);
-    const source = await page.getByTestId('mint-found-funds-source').boundingBox();
-    const change = await page.getByTestId('mint-change-coin').boundingBox();
-    // One line: the two boxes overlap vertically by more than half the smaller
-    // one. Their edges differ on a shared line, the outpoint being set smaller.
-    const overlap = source && change
-      ? Math.min(source.y + source.height, change.y + change.height) - Math.max(source.y, change.y)
-      : 0;
-    expect(source && change && overlap - Math.min(source.height, change.height) / 2, `Paid from at ${width} px is not one line`).toBeGreaterThan(0);
-    expect(source && change && change.x - (source.x + source.width), `"Change" at ${width} px is not set apart from the outpoint`).toBeGreaterThan(0);
-    // Every ledger row on one line, as on ordpool.space: no cell (label or
-    // value) wraps, and none is wider than its cell.
+    // The outpoint keeps its full 8…8 form at every width.
+    await expect(page.getByTestId('mint-found-funds-source')).toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
+    const paidFrom = await paidFromReading(page);
+    console.log(`Paid from at ${width} px: ${paidFrom.layout}`);
+    expect(paidFrom.violations, `Paid from at ${width} px`).toEqual([]);
+    // Where the column is wide, all of it stands on one line.
+    if (width === 1280) expect(paidFrom.layout, 'Paid from at 1280 px').toBe('one line');
+    // Every other ledger row on one line, as on ordpool.space: no cell (label
+    // or value) wraps, and none is wider than its cell.
     const cells = await page.getByTestId('mint-ledger').evaluate((ledger) =>
-      [...ledger.querySelectorAll('.ledger-label, .ledger-value')].flatMap((cell) => {
+      [...ledger.querySelectorAll('.ledger-label, .ledger-value')].filter((cell) => !cell.closest('.ledger-wide')).flatMap((cell) => {
         const name = cell.getAttribute('data-testid') ?? (cell.textContent ?? '').trim();
         const lineHeight = parseFloat(getComputedStyle(cell).lineHeight);
         const out: string[] = [];
@@ -336,6 +334,48 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   errorGuard.assertClean();
   await context.close();
 });
+
+/** Which of the allowed layouts "Paid from" takes, and what breaks them. */
+interface PaidFromReading {
+  layout: 'one line' | 'pair under the label' | '"Change" under the outpoint' | 'none';
+  violations: string[];
+}
+
+/**
+ * "Paid from" (HQ FORM-CONCEPT.md, "One left edge"): the label on the left
+ * edge, the outpoint and "Change" after it on the right edge, on one line
+ * where the column holds it; else the outpoint and "Change" as one unit on a
+ * second line; else "Change" under the outpoint. Two boxes share a line when
+ * they overlap vertically by more than half the smaller one. On every layout
+ * "Change" ends on the ledger's right edge, the outpoint does on its own line,
+ * and "Change" stands apart from the outpoint.
+ */
+async function paidFromReading(page: Page): Promise<PaidFromReading> {
+  const box = async (id: string) => {
+    const b = await page.getByTestId(id).boundingBox();
+    if (!b) throw new Error(`${id} has no box`);
+    return b;
+  };
+  const [ledger, label, source, change] = await Promise.all(['mint-ledger', 'mint-paid-from-label', 'mint-found-funds-source', 'mint-change-coin'].map(box));
+  const shareLine = (a: typeof label, b: typeof label) =>
+    Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > Math.min(a.height, b.height) / 2;
+  const below = (a: typeof label, b: typeof label) => a.y >= b.y + b.height - 0.5;
+  const right = ledger.x + ledger.width;
+  const violations: string[] = [];
+  let layout: PaidFromReading['layout'] = 'none';
+  if (shareLine(source, change)) {
+    if (shareLine(label, source)) layout = 'one line';
+    else if (below(source, label)) layout = 'pair under the label';
+    if (!(change.x - (source.x + source.width) > 0)) violations.push('"Change" is not set apart from the outpoint');
+  } else if (below(change, source) && (shareLine(label, source) || below(source, label))) {
+    layout = '"Change" under the outpoint';
+    if (Math.abs(source.x + source.width - right) > 0.5) violations.push(`the outpoint ends ${(right - source.x - source.width).toFixed(1)} px before the right edge`);
+  }
+  if (layout === 'none') violations.push('not a layout FORM-CONCEPT allows');
+  if (Math.abs(change.x + change.width - right) > 0.5) violations.push(`"Change" ends ${(right - change.x - change.width).toFixed(1)} px before the right edge`);
+  if (label.x - ledger.x > 0.5) violations.push('the label is off the left edge');
+  return { layout, violations };
+}
 
 /**
  * The ledger cells that carry a fiat amount, by the test id of their sat cell.

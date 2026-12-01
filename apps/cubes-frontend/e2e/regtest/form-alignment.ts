@@ -450,12 +450,13 @@ export interface LedgerFitReading {
  * from 576 px it stands in its own column on its label's first line.
  * Lines are read off the text (a Range), not the cell: a grid cell stretches to
  * its row, so beside a two-line label every cell is two lines tall while its
- * text is on one.
+ * text is on one. "Paid from" (`.ledger-wide`) wraps by its own rule and is
+ * read on its own (form-kit's `paidFromReading`).
  */
 export async function ledgerFitReading(ledger: Locator): Promise<LedgerFitReading> {
   return ledger.evaluate((root) => {
     const out: string[] = [];
-    const cells = [...root.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')];
+    const cells = [...root.querySelectorAll<HTMLElement>('.ledger-label, .ledger-value')].filter((cell) => !cell.closest('.ledger-wide'));
     const range = document.createRange();
     const textLines = (cell: Element): number[] => {
       range.selectNodeContents(cell);

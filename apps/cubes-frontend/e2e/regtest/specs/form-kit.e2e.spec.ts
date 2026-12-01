@@ -253,6 +253,16 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     expect(paidFrom.violations, `Paid from at ${width} px`).toEqual([]);
     // Where the column is wide, all of it stands on one line.
     if (width === 1280) expect(paidFrom.layout, 'Paid from at 1280 px').toBe('one line');
+    if (width === 320) {
+      // The third layout, on a ledger narrowed below the pair's width: "Change"
+      // under the outpoint, both on the right edge, the outpoint still 8…8.
+      const pair = await page.getByTestId('mint-paid-from').evaluate((el) => el.getBoundingClientRect().width);
+      await page.getByTestId('mint-ledger').evaluate((el: HTMLElement, w) => { el.style.width = `${w}px`; }, pair - 1);
+      const narrow = await paidFromReading(page);
+      expect(narrow, `Paid from on a ledger 1 px narrower than the pair`).toEqual({ layout: '"Change" under the outpoint', violations: [] });
+      await expect(page.getByTestId('mint-found-funds-source')).toHaveText(/^[0-9a-f]{8}…[0-9a-f]{8}:\d+$/);
+      await page.getByTestId('mint-ledger').evaluate((el: HTMLElement) => { el.style.width = ''; });
+    }
     // Every other ledger row on one line, as on ordpool.space: no cell (label
     // or value) wraps, and none is wider than its cell.
     const cells = await page.getByTestId('mint-ledger').evaluate((ledger) =>
@@ -374,6 +384,12 @@ async function paidFromReading(page: Page): Promise<PaidFromReading> {
   if (layout === 'none') violations.push('not a layout FORM-CONCEPT allows');
   if (Math.abs(change.x + change.width - right) > 0.5) violations.push(`"Change" ends ${(right - change.x - change.width).toFixed(1)} px before the right edge`);
   if (label.x - ledger.x > 0.5) violations.push('the label is off the left edge');
+  const labelLines = await page.getByTestId('mint-paid-from-label').evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+  });
+  if (labelLines !== 1) violations.push(`the label takes ${labelLines} lines`);
   return { layout, violations };
 }
 
@@ -455,6 +471,9 @@ test('form-kit: with a BTC rate the fiat amounts render, and the cost line and t
     const fit = await ledgerFitReading(ledger);
     console.log(`wide rate at ${width} px: ${fit.stacked} fiat amounts stacked, ${fit.wrapped} labels on two lines`);
     expect(fit.violations, `the ledger at ${width} px with a wide rate`).toEqual([]);
+    const paidFrom = await paidFromReading(page);
+    console.log(`Paid from at ${width} px with a wide rate: ${paidFrom.layout}`);
+    expect(paidFrom.violations, `Paid from at ${width} px with a wide rate`).toEqual([]);
     // Stacking is only evidence where it happens: one fiat amount under each
     // sat amount of a main row (Commit, Reveal, the new cube, Change).
     if (width < 576) expect(fit.stacked, `fiat amounts under their sat amount at ${width} px`).toBe(FIAT_CELLS.length);

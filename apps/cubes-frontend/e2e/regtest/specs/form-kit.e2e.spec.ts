@@ -24,7 +24,7 @@ import {
   launchOfflineBrowser,
   ordpoolPricesFixture,
 } from 'ordpool-sdk/e2e';
-import { FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
+import { COST_LINE_LABELS, FEE_TIER_LABELS, formatFiatAmount, LEDGER_LABELS } from 'ordpool-sdk';
 import { connectDialogViolations, costLineReading, feeStripReading, ledgerFitReading, ledgerSum, formColumnViolations, ledgerSizeViolations, ledgerTextEdgeViolations, numberBreaks } from '../form-alignment';
 import {
   connectWatchOnly,
@@ -204,6 +204,12 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
   // 4 px off the left edge, and the fee rate pushed 4 px down from the section
   // above it. Each is named, and the page is whole again afterwards.
   const costLine = page.getByTestId('mint-found-funds');
+  // The cost line's words are the SDK's, so every family form reads the same:
+  // the lead, the Details toggle, and the toggle's accessible name.
+  await expect(page.getByTestId('mint-total-price')).toHaveText(new RegExp(`^${COST_LINE_LABELS.pay} \\S`));
+  const detailsToggle = page.getByTestId('mint-advanced-summary');
+  await expect(detailsToggle).toHaveText(COST_LINE_LABELS.details);
+  await expect(detailsToggle).toHaveAccessibleName(COST_LINE_LABELS.payDetailsAria);
   await costLine.evaluate((el: HTMLElement) => { el.style.marginLeft = '4px'; });
   expect(await formColumnViolations(checkout, clean)).toContainEqual(expect.stringContaining('mint-found-funds starts 4.0 px off the left edge'));
   await costLine.evaluate((el: HTMLElement) => { el.style.marginLeft = ''; });

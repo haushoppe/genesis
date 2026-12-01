@@ -26,6 +26,7 @@ import {
   InscribeSnapshot,
   InscribeUtxoSimulation,
   InscribeWalletContext,
+  COST_LINE_LABELS,
   FEE_TIER_LABELS,
   FeeTierLabel,
   LEDGER_LABELS,
@@ -908,6 +909,8 @@ export class StartComponent {
 
   /** The Details ledger's row labels, the SDK's, so every family form names a row the same way. */
   protected readonly ledgerLabels = LEDGER_LABELS;
+  /** The cost line's lead, the Details toggle and its accessible name, the SDK's, so every family form reads the same. */
+  protected readonly costLineLabels = COST_LINE_LABELS;
   protected readonly newCubeLabel = LEDGER_LABELS.newAsset('cube');
   /** Which remainder row Details shows for a preview: change, leftover, or none. */
   protected readonly remainder = ledgerRemainder;

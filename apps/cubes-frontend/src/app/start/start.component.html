@@ -250,7 +250,7 @@
                  only: "You pay N sat", "($x)" and "M vB" each stay whole, the
                  size right-aligned. &ngsp; keeps the space between the units. -->
             <div class="cost-line" data-testid="mint-found-funds">
-              <span class="cost-price"><span class="text-nowrap" data-testid="mint-total-price">You pay <strong data-testid="mint-total-cost">{{ totalSpendSatText() }}</strong></span>&ngsp;<span class="text-nowrap" data-testid="mint-total-fiat">{{ totalSpendFiatText() }}</span></span>
+              <span class="cost-price"><span class="text-nowrap" data-testid="mint-total-price">{{ costLineLabels.pay }} <strong data-testid="mint-total-cost">{{ totalSpendSatText() }}</strong></span>&ngsp;<span class="text-nowrap" data-testid="mint-total-fiat">{{ totalSpendFiatText() }}</span></span>
               @if (totalVsize(); as vsize) {
                 <span class="cost-value form-muted text-nowrap" data-testid="mint-total-vsize">{{ count(vsize) }}&nbsp;vB</span>
               }
@@ -263,7 +263,7 @@
                reason the reader was given. -->
           <details class="form-details" data-testid="mint-advanced"
                    [attr.open]="fundingReconfirm() || revealVerdict()?.tooHeavy ? '' : null">
-            <summary data-testid="mint-advanced-summary">Details</summary>
+            <summary data-testid="mint-advanced-summary" [attr.aria-label]="costLineLabels.payDetailsAria">{{ costLineLabels.details }}</summary>
             <div class="form-section">
               <!-- The SDK refused the click because the picked coin is gone or
                    no longer covers, and nothing was signed. First, because the

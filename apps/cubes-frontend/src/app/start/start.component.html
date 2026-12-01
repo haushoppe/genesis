@@ -352,7 +352,7 @@
                   <div class="ledger-row ledger-wide">
                     <span class="ledger-label" data-testid="mint-paid-from-label">{{ ledgerLabels.paidFrom }}</span>
                     <span class="ledger-value ledger-nowrap" data-testid="mint-paid-from">
-                      <span class="ledger-id" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ short(sel.txid) }}:{{ sel.vout }}</span>&ngsp;<button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">Change</button>
+                      <span class="ledger-id" data-testid="mint-found-funds-source" [title]="sel.txid + ':' + sel.vout">{{ short(sel.txid) }}:{{ sel.vout }}</span>&ngsp;<button type="button" class="form-link" data-testid="mint-change-coin" (click)="openCoinList()">{{ costLineLabels.changeCoin }}</button>
                     </span>
                   </div>
                 </div>
@@ -393,7 +393,7 @@
            spent instead is in view as the checked card. -->
       @if (pickerRows().length > 0 && (coinListOpen() || fundingExpertRequired() || droppedSelection())) {
         <div class="form-section" data-testid="mint-coin-list">
-          <p class="coin-list-title" data-testid="mint-coin-list-title">{{ coinListTitle }}</p>
+          <p class="coin-list-title" data-testid="mint-coin-list-title">{{ costLineLabels.payFromHeading }}</p>
           @if (droppedSelection(); as dropped) {
             <app-funding-dropped-selection [dropped]="dropped" />
           }

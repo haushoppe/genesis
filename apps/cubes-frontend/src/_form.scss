@@ -316,7 +316,7 @@
 // The coin list (HQ FORM-CONCEPT.md, "The coin list"): one card per coin, all
 // of one width, a radio, the amount, muted lines, and what the coin carries
 // as its only signal, in the attention colour.
-// The list's small heading ("Pay from", the SDK's COIN_LIST_TITLE).
+// The list's small heading ("Pay from", the SDK's COST_LINE_LABELS.payFromHeading).
 .coin-list-title {
   font-size: var(--form-text-small);
   color: var(--bs-secondary-color);

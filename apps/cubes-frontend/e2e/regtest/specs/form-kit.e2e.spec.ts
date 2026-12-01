@@ -312,8 +312,14 @@ test('form-kit: the form and the connect dialog in each state a visitor meets', 
     leftEdge: LEFT_DETAILS, rightEdge: RIGHT_DETAILS, required: [...REQUIRED_CLEAN, 'mint-ledger', 'mint-paid-from-label', 'mint-paid-from', 'mint-change-coin'],
   })).toEqual([]);
 
-  await page.getByTestId('mint-change-coin').click();
+  // The Paid from row's link and the coin list's heading are the SDK's words;
+  // the link keeps its label while the list is open.
+  const changeCoin = page.getByTestId('mint-change-coin');
+  await expect(changeCoin).toHaveText(COST_LINE_LABELS.changeCoin);
+  await changeCoin.click();
   await expect(page.locator('[data-testid^="mint-expert-row-"]').first()).toBeVisible();
+  await expect(page.getByTestId('mint-coin-list-title')).toHaveText(COST_LINE_LABELS.payFromHeading);
+  await expect(changeCoin).toHaveText(COST_LINE_LABELS.changeCoin);
   // The coin's amount lives on its card, grouped like every count in the
   // checkout (a space every three digits, never a locale comma).
   await expect(page.getByTestId('mint-row-value-0')).toHaveText(/^\d{1,3}([ \u00a0]\d{3})*[ \u00a0]sat$/);

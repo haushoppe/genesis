@@ -11,7 +11,6 @@ import {
   coinCardView,
   CoinCardView,
   COIN_LIST_ARIA_LABEL,
-  COIN_LIST_TITLE,
   CONNECT_PANEL_HEADING,
   fundingNoticeView,
   FundingNoticeView,
@@ -903,13 +902,15 @@ export class StartComponent {
     });
   });
 
-  /** The coin list's small heading and its accessible group label, the SDK's. */
-  protected readonly coinListTitle = COIN_LIST_TITLE;
+  /** The coin list's accessible group label, the SDK's. */
   protected readonly coinListAriaLabel = COIN_LIST_ARIA_LABEL;
 
   /** The Details ledger's row labels, the SDK's, so every family form names a row the same way. */
   protected readonly ledgerLabels = LEDGER_LABELS;
-  /** The cost line's lead, the Details toggle and its accessible name, the SDK's, so every family form reads the same. */
+  /**
+   * The cost line's lead, the Details toggle and its accessible name, the Paid from row's
+   * Change link and the coin list's heading, the SDK's, so every family form reads the same.
+   */
   protected readonly costLineLabels = COST_LINE_LABELS;
   protected readonly newCubeLabel = LEDGER_LABELS.newAsset('cube');
   /** Which remainder row Details shows for a preview: change, leftover, or none. */

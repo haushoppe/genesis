@@ -132,12 +132,13 @@ if [ "$TIP" -lt 101 ]; then
   $RPC -rpcwallet="$WALLET" generatetoaddress "$NEEDED" "$MINING_ADDR" >/dev/null
 fi
 
-# --- wait for electrs to catch up to bitcoind's tip ---
+# --- wait for electrs to serve bitcoind's tip block, header and transactions ---
+# The SDK's wait (electrs-tip.sh): the height alone stands before electrs has
+# written the block's transactions. It fails the bootstrap on timeout.
 TIP=$($RPC getblockcount)
-for _ in $(seq 1 30); do
-  if [ "$(curl -s "http://127.0.0.1:${E2E_ELECTRS_HOST_PORT}/blocks/tip/height" || echo 0)" -ge "$TIP" ]; then break; fi
-  sleep 1
-done
+# shellcheck source=/dev/null
+. "$SDK_E2E/electrs-tip.sh"
+wait_for_electrs_tip "http://127.0.0.1:${E2E_ELECTRS_HOST_PORT}" "$TIP" "$($RPC getblockhash "$TIP")"
 
 # --- wait for ordpool-backend to accept connections (mempool witness renderer) ---
 # `curl -s` (no -f) exits 0 as soon as the server responds with any status,
